@@ -38,6 +38,20 @@ Then go to http://localhost:8000.
 
 You wake up in your wrecked car on the road south of town at 2 p.m. Open the trunk and take what you need, one thing at a time: your flashlight, two spare batteries, three road flares, a wool blanket, a thermos of cold coffee and an old road atlas. The flashlight drains while it's on (a set of batteries lasts about one night), so you'll want spares. Road flares burn red for about a minute of real time, and nothing from the woods will step inside their light, which can buy you a way out of a bad spot. The blanket makes sleeping on a floor or the ground less miserable. For more batteries: you can find them in the sheriff's office, the general store, the gas station and the Tanners' barn, and two of the townsfolk will give you some if you ask.
 
+## Settings
+
+**Settings** is on the title screen and the pause menu (Esc). Changes apply straight away and are remembered in your browser.
+
+- **Controls:** mouse sensitivity, invert mouse Y.
+- **Sound:** overall volume, plus separate sliders for music, effects and voices, and ambience.
+- **Display:** graphics quality, field of view (60° to 100°), brightness, and head bob on or off.
+
+| Quality | What you get |
+| --- | --- |
+| High | Everything, including shadows cast by your flashlight |
+| Medium | Sun shadows at lower resolution, about half the grass, no flashlight shadows |
+| Low | No shadows and no grass, for older or slower computers |
+
 ## Saving
 
 Press Esc to pause, then **Save game**. You can save any time in daylight, but after dark only behind a talisman. The game also saves itself at dawn and whenever you wake up from a proper sleep. Next time you open the page, **Continue** picks up from whichever save is newer; **New game** starts over at your car without deleting your save until you save over it.

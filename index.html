@@ -78,6 +78,17 @@ html,body{height:100%;margin:0;background:var(--night);color:var(--ink);overflow
 .btn{pointer-events:auto;justify-self:start;font-family:var(--font-mono);font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:var(--night);background:var(--ink);border:0;border-radius:3px;padding:12px 20px;cursor:pointer}
 .btn:focus-visible{outline:2px solid var(--warn);outline-offset:3px}
 .small{font-size:12px;color:var(--dim);font-family:var(--font-mono)}
+#qualityNote{font-family:var(--font-mono);font-size:12px;color:var(--dim)}
+#settings .inner{max-width:560px;width:calc(100vw - 32px);max-height:calc(100vh - 32px);overflow:auto}
+.setGroup{display:grid;gap:10px;border-top:1px solid rgba(232,225,207,.15);padding-top:14px}
+.setGroup h3{margin:0;font-family:var(--font-mono);font-weight:400;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim)}
+.setRow{display:grid;grid-template-columns:minmax(120px,1fr) minmax(120px,1.4fr) 52px;align-items:center;gap:12px;font-size:13px}
+.setRow output{font-variant-numeric:tabular-nums;color:var(--dim);text-align:right;font-size:12px}
+.setRow input[type=range]{width:100%;accent-color:var(--ink);pointer-events:auto}
+.setRow input[type=checkbox]{justify-self:start;width:18px;height:18px;accent-color:var(--ink);pointer-events:auto}
+.seg{display:flex;gap:0;border:1px solid rgba(232,225,207,.35);border-radius:3px;overflow:hidden;justify-self:start}
+.seg button{pointer-events:auto;background:transparent;border:0;color:var(--ink);font-family:var(--font-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;padding:7px 12px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--night)}
 #death{background:radial-gradient(ellipse at center,rgba(60,4,2,.85),rgba(5,0,0,.97))}
 #death h2{color:#e9c3bb}
 .paper{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-.6deg);width:min(540px,calc(100vw - 32px));max-height:calc(100vh - 80px);overflow-y:auto;box-sizing:border-box;
@@ -152,13 +163,36 @@ html,body{height:100%;margin:0;background:var(--night);color:var(--ink);overflow
     </div>
     <p class="small">Best with headphones. Sound tells you a lot about what is near.</p>
     <p class="small" id="touchWarn" hidden>This game needs a keyboard and mouse.</p>
-    <div class="btnRow"><button class="btn" id="continueBtn" hidden>Continue</button><button class="btn" id="startBtn">Enter the town</button></div>
+    <div class="btnRow"><button class="btn" id="continueBtn" hidden>Continue</button><button class="btn" id="startBtn">Enter the town</button><button class="btn ghost" id="titleSetBtn">Settings</button></div>
     <p class="small" id="saveInfo" hidden></p>
   </div>
 </div>
 
 <div id="pause" class="screen" hidden>
-  <div class="inner"><h2>Paused</h2><p>The town waits. It always waits.</p><div class="btnRow"><button class="btn" id="resumeBtn">Resume</button><button class="btn ghost" id="saveBtn">Save game</button><button class="btn ghost" id="quitBtn">Quit to title</button></div><p class="small" id="pauseNote"></p></div>
+  <div class="inner"><h2>Paused</h2><p>The town waits. It always waits.</p><div class="btnRow"><button class="btn" id="resumeBtn">Resume</button><button class="btn ghost" id="saveBtn">Save game</button><button class="btn ghost" id="pauseSetBtn">Settings</button><button class="btn ghost" id="quitBtn">Quit to title</button></div><p class="small" id="pauseNote"></p></div>
+</div>
+<div id="settings" class="screen" hidden>
+  <div class="inner">
+    <h2>Settings</h2>
+    <div class="setGroup"><h3>Controls</h3>
+      <label class="setRow"><span>Mouse sensitivity</span><input type="range" id="setSens" min="0.3" max="3" step="0.05"><output id="outSens"></output></label>
+      <label class="setRow"><span>Invert mouse Y</span><input type="checkbox" id="setInvert"><span></span></label>
+    </div>
+    <div class="setGroup"><h3>Sound</h3>
+      <label class="setRow"><span>Overall volume</span><input type="range" id="setMaster" min="0" max="1" step="0.05"><output id="outMaster"></output></label>
+      <label class="setRow"><span>Music</span><input type="range" id="setMusic" min="0" max="1" step="0.05"><output id="outMusic"></output></label>
+      <label class="setRow"><span>Effects and voices</span><input type="range" id="setSfx" min="0" max="1" step="0.05"><output id="outSfx"></output></label>
+      <label class="setRow"><span>Ambience</span><input type="range" id="setAmb" min="0" max="1" step="0.05"><output id="outAmb"></output></label>
+    </div>
+    <div class="setGroup"><h3>Display</h3>
+      <div class="setRow"><span>Graphics quality</span><div class="seg" id="setQuality"><button data-q="low">Low</button><button data-q="medium">Medium</button><button data-q="high">High</button></div><span></span></div>
+      <p class="small" id="qualityNote"></p>
+      <label class="setRow"><span>Field of view</span><input type="range" id="setFov" min="60" max="100" step="1"><output id="outFov"></output></label>
+      <label class="setRow"><span>Brightness</span><input type="range" id="setBright" min="0.7" max="1.6" step="0.05"><output id="outBright"></output></label>
+      <label class="setRow"><span>Head bob when walking</span><input type="checkbox" id="setBob"><span></span></label>
+    </div>
+    <div class="btnRow"><button class="btn" id="setBack">Back</button><button class="btn ghost" id="setReset">Reset to defaults</button></div>
+  </div>
 </div>
 <div id="death" class="screen" hidden>
   <div class="inner"><h2>They found you.</h2><p id="deathTxt"></p></div>
@@ -388,6 +422,7 @@ const S = {
 const SAVE_KEYS={manual:'harrowsEnd.save.manual', auto:'harrowsEnd.save.auto'};
 function readSave(slot){ try{ const t=localStorage.getItem(SAVE_KEYS[slot]); return t?JSON.parse(t):null; }catch(e){ return null; } }
 function latestSave(){ const a=readSave('manual'), b=readSave('auto'); if(!a) return b; if(!b) return a; return a.savedAt>=b.savedAt?a:b; }
+const GRASS=[]; // instanced grass and ferns (thinned out on lower graphics settings)
 const PICKUPS=[]; // things in the world that can be taken (their .visible says whether they're still there)
 const PEEK=latestSave(); // random parts of the world (the radio frequency, where the figures fell) come from the save so they match
 const RELIC_NAMES={soldier:'Tin soldier',glyph:'Glyph stone',tape:'Cassette tape',musicbox:'Music box'};
@@ -1140,7 +1175,7 @@ for(const t of treePos) addCircle(t.x,t.z,0.3*t.s);
   const place=(n,test,sc,colf,mat)=>{ const pts=[]; for(let i=0;i<n*4 && pts.length<n;i++){ const p=test(); if(p) pts.push(p); }
     const im=new THREE.InstancedMesh(blade,mat,pts.length), m=new THREE.Matrix4(), q=new THREE.Quaternion(), c=new THREE.Color();
     pts.forEach((p,i)=>{ const s=sc(); q.setFromAxisAngle(UP,Math.random()*6.28); m.compose(new THREE.Vector3(p.x,0,p.z),q,new THREE.Vector3(s*(1+Math.random()),s,s*(1+Math.random()))); im.setMatrixAt(i,m); colf(c); im.setColorAt(i,c); });
-    im.receiveShadow=true; scene.add(im); };
+    im.receiveShadow=true; scene.add(im); im.userData.full=pts.length; GRASS.push(im); };
   const gm=lam(0xffffff,{side:THREE.DoubleSide});
   const onOpen=(x,z)=>Math.abs(x)>5.8 && !buildingAt(x,z) && clearAt(x,z,0.5) && !(x>55&&x<72&&z>6&&z<40) && Math.hypot(x-CAR.x,z-CAR.z)>3;
   place(16000,()=>{ const x=(Math.random()*2-1)*60, z=(Math.random()*2-1)*110; return onOpen(x,z)?{x,z}:null; },()=>0.22+Math.random()*0.22,c=>{ const k=0.85+Math.random()*0.35; c.setRGB(0.27*k,0.31*k,0.19*k); },gm);
@@ -2029,10 +2064,10 @@ let dragging=false;
 const cvs=renderer.domElement;
 cvs.addEventListener('mousedown',()=>{ if(!S.started||S.dead||S.won) return; if(!S.locked && !S.noLock) requestLock(); dragging=true; });
 addEventListener('mouseup',()=>dragging=false);
-addEventListener('mousemove',e=>{ if(!S.started||S.paused) return; if(S.locked || (S.noLock && dragging)){ S.yaw-=e.movementX*0.0022; S.pitch=clamp(S.pitch-e.movementY*0.0022,-1.45,1.45); } });
+addEventListener('mousemove',e=>{ if(!S.started||S.paused) return; if(S.locked || (S.noLock && dragging)){ S.yaw-=e.movementX*0.0022*SET.sens; S.pitch=clamp(S.pitch-e.movementY*0.0022*SET.sens*(SET.invert?-1:1),-1.45,1.45); } });
 function requestLock(){ try{ const p=cvs.requestPointerLock(); if(p && p.catch) p.catch(()=>{ S.noLock=true; }); }catch(e){ S.noLock=true; } }
 document.addEventListener('pointerlockchange',()=>{ S.locked=document.pointerLockElement===cvs;
-  if(S.locked){ S.paused=false; $('pause').hidden=true; if(A.ctx) A.ctx.resume(); } else if(S.started && !S.dead && !S.won){ S.paused=true; $('pause').hidden=false; $('pauseNote').textContent=canSave()||''; if(A.ctx) A.ctx.suspend(); } });
+  if(S.locked){ S.paused=false; $('pause').hidden=true; if(A.ctx) A.ctx.resume(); } else if(S.started && !S.dead && !S.won){ S.paused=true; if($('settings').hidden) $('pause').hidden=false; $('pauseNote').textContent=canSave()||''; if(A.ctx) A.ctx.suspend(); } });
 document.addEventListener('pointerlockerror',()=>{ S.noLock=true; });
 $('startBtn').addEventListener('click',()=>beginGame(null));
 if(PEEK){ const hh=Math.floor(PEEK.S.hour), mm=Math.floor((PEEK.S.hour%1)*60);
@@ -2138,8 +2173,47 @@ function applySave(d){
   clearCreatures(); if(isNight()) spawnNight();
   hourPrev=S.hour; trunkLid.rotation.x=S.trunkOpen?-1.15:0;
 }
+// ---------- settings (kept in this browser) ----------
+const SET_KEY='harrowsEnd.settings', SET_DEFAULT={sens:1,invert:false,master:0.9,music:0.6,sfx:1,amb:1,quality:'high',fov:72,bright:1,bob:true};
+const SET=Object.assign({},SET_DEFAULT); try{ Object.assign(SET,JSON.parse(localStorage.getItem(SET_KEY)||'{}')); }catch(e){}
+const QUALITY={
+  low:{pr:1, shadows:false, flashShadow:false, map:1024, grass:0, note:'No shadows, no grass. For older or slower computers.'},
+  medium:{pr:Math.min(devicePixelRatio,1.25), shadows:true, flashShadow:false, map:1024, grass:0.45, note:'Softer sun shadows, thinner grass, and the flashlight casts no shadows.'},
+  high:{pr:Math.min(devicePixelRatio,1.5), shadows:true, flashShadow:true, map:2048, grass:1, note:'Everything on, including shadows from your flashlight.'} };
+function applySettings(){
+  const Q=QUALITY[SET.quality]||QUALITY.high;
+  renderer.setPixelRatio(Q.pr); renderer.setSize(innerWidth,innerHeight);
+  if(sun.castShadow!==Q.shadows || sun.shadow.mapSize.x!==Q.map){ sun.castShadow=Q.shadows; sun.shadow.mapSize.set(Q.map,Q.map); if(sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map=null; } }
+  flash.castShadow=Q.flashShadow;
+  for(const g of GRASS){ g.count=Math.floor(g.userData.full*Q.grass); g.visible=g.count>0; }
+  camera.fov=SET.fov; camera.updateProjectionMatrix();
+  renderer.domElement.style.filter=SET.bright===1?'':`brightness(${SET.bright})`;
+  if(A.ctx){ const t=A.ctx.currentTime; A.master.gain.setTargetAtTime(SET.master,t,0.05); A.mBus.gain.setTargetAtTime(SET.music,t,0.05); A.sfx.gain.setTargetAtTime(SET.sfx,t,0.05); A.amb.gain.setTargetAtTime(SET.amb,t,0.05); }
+}
+function storeSettings(){ try{ localStorage.setItem(SET_KEY,JSON.stringify(SET)); }catch(e){} }
+const SLIDERS=[['setSens','sens',v=>v.toFixed(2)+'×'],['setMaster','master',v=>Math.round(v*100)+'%'],['setMusic','music',v=>Math.round(v*100)+'%'],['setSfx','sfx',v=>Math.round(v*100)+'%'],
+  ['setAmb','amb',v=>Math.round(v*100)+'%'],['setFov','fov',v=>v+'°'],['setBright','bright',v=>Math.round(v*100)+'%']];
+function renderSettings(){
+  for(const [id,k,f] of SLIDERS){ $(id).value=SET[k]; $('out'+id.slice(3)).textContent=f(+SET[k]); }
+  $('setInvert').checked=SET.invert; $('setBob').checked=SET.bob;
+  for(const b of $('setQuality').children) b.setAttribute('aria-pressed',String(b.dataset.q===SET.quality));
+  $('qualityNote').textContent=(QUALITY[SET.quality]||QUALITY.high).note;
+}
+for(const [id,k,f] of SLIDERS) $(id).addEventListener('input',e=>{ SET[k]=+e.target.value; $('out'+id.slice(3)).textContent=f(SET[k]); applySettings(); storeSettings(); });
+$('setInvert').addEventListener('change',e=>{ SET.invert=e.target.checked; storeSettings(); });
+$('setBob').addEventListener('change',e=>{ SET.bob=e.target.checked; storeSettings(); });
+$('setQuality').addEventListener('click',e=>{ const q=e.target.dataset&&e.target.dataset.q; if(!q) return; SET.quality=q; renderSettings(); applySettings(); storeSettings(); });
+let settingsFrom=null;
+function openSettings(from){ settingsFrom=from; $(from).hidden=true; renderSettings(); $('settings').hidden=false; }
+function closeSettings(){ $('settings').hidden=true; if(settingsFrom) $(settingsFrom).hidden=false; settingsFrom=null; }
+$('titleSetBtn').addEventListener('click',()=>openSettings('title'));
+$('pauseSetBtn').addEventListener('click',()=>openSettings('pause'));
+$('setBack').addEventListener('click',closeSettings);
+$('setReset').addEventListener('click',()=>{ Object.assign(SET,SET_DEFAULT); renderSettings(); applySettings(); storeSettings(); });
+addEventListener('keydown',e=>{ if(e.code==='Escape' && !$('settings').hidden){ e.stopImmediatePropagation(); closeSettings(); } },true);
+applySettings();
 function beginGame(save){
-  initAudio(); if(A.ctx&&A.ctx.state==='suspended') A.ctx.resume(); $('title').hidden=true; $('hud').hidden=false; S.started=true; S.time=0;
+  initAudio(); applySettings(); if(A.ctx&&A.ctx.state==='suspended') A.ctx.resume(); $('title').hidden=true; $('hud').hidden=false; S.started=true; S.time=0;
   if(save){ applySave(save); showMsg(`Day ${S.day}. ${String(Math.floor(S.hour)).padStart(2,'0')}:${String(Math.floor((S.hour%1)*60)).padStart(2,'0')}. You pick up where you left off.`,5); }
   else { S.hour=14; showMsg('You come to with your forehead against the steering wheel. Steam rises off the hood. Up the road, through the fog, there are buildings. Your things are in the trunk.',9); }
   requestLock();
@@ -2207,7 +2281,7 @@ function update(dt){
     else if(S.exitOpen && onRoad && !isDaylight()) showMsg('The road will only let you go in daylight.');
   }
   const dlr=delirium();
-  camera.position.set(S.pos.x,S.sleep?0.5:1.65+(moving?Math.sin(S.bob*2)*0.035:0),S.pos.z);
+  camera.position.set(S.pos.x,S.sleep?0.5:1.65+(moving&&SET.bob?Math.sin(S.bob*2)*0.035:0),S.pos.z);
   camera.rotation.set(S.pitch+Math.sin(S.time*0.53)*0.02*dlr,S.yaw+Math.sin(S.time*0.31)*0.025*dlr,S.sleep?0.5:Math.sin(S.time*0.7)*0.04*dlr); camera.updateMatrixWorld();
 
   for(const k of ['bus','stones','radio','well']) if(!S.visited[k] && dist(LOC[k],S.pos)<24){ S.visited[k]=true; showMsg(VISIT_TEXT[k],6); learn(k); }
@@ -2300,7 +2374,7 @@ function frame(now){
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-if(location.hash==='#debug') window.__he={S,Luv,snapshot,applySave,writeSave,readSave,canSave,PICKUPS,tokens,startGrab,seizeNPC,talkPose,get talk(){return talk;},startTalk,makeCreature,KINDS,idlePose,dropFlare,flares,trunkItems,renderer,scene,camera,creatures,startSleep,wakeUp,disturb,delirium,hallucinate,killNPC,pickLate,buildings,keys,npcs,doors,B,learn,step:(n)=>{ for(let i=0;i<n && !S.dead && !S.won;i++) update(0.05); }};
+if(location.hash==='#debug') window.__he={S,Luv,SET,applySettings,GRASS,sun,flash,snapshot,applySave,writeSave,readSave,canSave,PICKUPS,tokens,startGrab,seizeNPC,talkPose,get talk(){return talk;},startTalk,makeCreature,KINDS,idlePose,dropFlare,flares,trunkItems,renderer,scene,camera,creatures,startSleep,wakeUp,disturb,delirium,hallucinate,killNPC,pickLate,buildings,keys,npcs,doors,B,learn,step:(n)=>{ for(let i=0;i<n && !S.dead && !S.won;i++) update(0.05); }};
 })();
 </script>
 </body>
