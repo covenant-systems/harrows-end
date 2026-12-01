@@ -241,7 +241,7 @@ const pick = arr => arr[Math.floor(Math.random()*arr.length)];
 if (matchMedia('(pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches) $('touchWarn').hidden = false;
 
 const WORLD = 240;
-const HOUR_SEC = 15;
+const HOUR_SEC = 40; // real seconds per game hour: a full day is 16 minutes, a night about 6½
 const NIGHT_START = 20, NIGHT_END = 6;
 const CAR = {x:-6, z:96, rot:0.5};
 
@@ -736,7 +736,7 @@ function updateMind(dt,pb,safe){
   $('sleepTxt').innerHTML=(sl.lie>0?'You lie there with your eyes open, listening to the house.':`Asleep ${SLEEP[sl.kind].on}.`)+(sl.dream?`<i>${sl.dream}</i>`:'')+`<b>${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')} · ${restLabel()} · W or Space to get up</b>`;
   if(S.fatigue<=0.001 || sl.hours>=9) wakeUp('rest');
 }
-const SLEEP_RATE=24;
+const SLEEP_RATE=40;
 let lastChase=1e9;
 
 // ---------- notes & pickups ----------
@@ -1578,6 +1578,7 @@ function makeCreature(x,z,kind){
 }
 function clearCreatures(){ for(const c of creatures) scene.remove(c.g); creatures.length=0; }
 function spawnNight(){
+  S.nightKills=0; for(const a of npcs) a.fought=false;
   const n=Math.min(4+2*(S.day-1),14);
   const named=ROSTER.slice(0,Math.min(S.day,ROSTER.length)).flat();
   let lastTwin=null;
@@ -1623,10 +1624,11 @@ function navTarget(a,goal,canEnterProtected){
 }
 function npcExposed(a){ if(a.dead) return false; const b=buildingAt(a.pos.x,a.pos.z); return !(b&&b.talisman); }
 function findPrey(c){
+  if(S.nightKills>=1) return null; // one is all the town can bear in a night
   let best=null, bd=1e9;
   for(const a of npcs){ if(!npcExposed(a)) continue; const inside=!!buildingAt(a.pos.x,a.pos.z), d=dist(c.pos,a.pos);
     // they can smell a house with no talisman from across town
-    if(d<(inside?90:55) && d<bd){ bd=d; best=a; } }
+    if(d<(inside?70:35) && d<bd){ bd=d; best=a; } }
   return best;
 }
 const shortName=a=>a.def.name.startsWith('Dr.')?'Dr. Vance':a.def.name.split(' ')[0];
@@ -1648,13 +1650,13 @@ function seizeNPC(a,c){
 function seizedPose(a,dt){
   if(!creatures.some(c=>c.state==='feed'&&c.prey===a)){ a.seized=false; a.seizeT=0; a.g.rotation.x=0; a.g.rotation.z=0; a.g.position.y=0; return; }
   a.seizeT=(a.seizeT||0)+dt; const t=a.seizeT, f=Math.sin(t*17), g=Math.sin(t*13+1);
-  if(t<1.4){ a.armL.rotation.x=-1.2+f*0.5; a.armR.rotation.x=-1.0-g*0.5; a.armL.rotation.z=0.3+g*0.2; a.armR.rotation.z=-0.3-f*0.2; a.elL.rotation.x=-0.8+g*0.4; a.elR.rotation.x=-0.6+f*0.4;
+  if(t<2.5){ a.armL.rotation.x=-1.2+f*0.5; a.armR.rotation.x=-1.0-g*0.5; a.armL.rotation.z=0.3+g*0.2; a.armR.rotation.z=-0.3-f*0.2; a.elL.rotation.x=-0.8+g*0.4; a.elR.rotation.x=-0.6+f*0.4;
     a.legL.rotation.x=f*0.3; a.legR.rotation.x=-g*0.3; a.head.rotation.x=-0.35+f*0.1; a.head.rotation.z=g*0.25; a.g.rotation.z=f*0.05; a.mouth&&(a.mouth.scale.y=a.mouth.userData.rest+0.012); }
-  else { const k=smooth((t-1.4)/0.6); a.g.rotation.x=-k*1.45; a.g.position.y=k*0.12; a.armL.rotation.x=lerp(a.armL.rotation.x,-2.6,k); a.armR.rotation.x=lerp(a.armR.rotation.x,-2.4,k); a.head.rotation.x=lerp(a.head.rotation.x,0.3,k); a.mouth&&(a.mouth.scale.y=lerp(a.mouth.scale.y,a.mouth.userData.rest,k)); }
+  else { const k=smooth((t-2.5)/0.6); a.g.rotation.x=-k*1.45; a.g.position.y=k*0.12; a.armL.rotation.x=lerp(a.armL.rotation.x,-2.6,k); a.armR.rotation.x=lerp(a.armR.rotation.x,-2.4,k); a.head.rotation.x=lerp(a.head.rotation.x,0.3,k); a.mouth&&(a.mouth.scale.y=lerp(a.mouth.scale.y,a.mouth.userData.rest,k)); }
 }
 function killNPC(a,c){
   a.dead=true; S.lostTonight.push(a); if(talk&&talk.a===a) endTalk();
-  scene.remove(a.g); if(!a.screamed) sfx.screamAt(a.pos.x,a.pos.z); a.seized=false; disturb(dist(a.pos,S.pos)<60?0.7:0.3,'A scream.');
+  scene.remove(a.g); if(!a.screamed) sfx.screamAt(a.pos.x,a.pos.z); a.seized=false; S.nightKills=(S.nightKills||0)+1; disturb(dist(a.pos,S.pos)<60?0.7:0.3,'A scream.');
   const nm=shortName(a), d=dist(a.pos,S.pos);
   if(d<45) showMsg(`<span style="color:#e2574c">${nm} screams, and then stops.</span>`,6);
   else if(d<140) showMsg('Somewhere out in the dark, someone screams. Then nothing.',5);
@@ -1709,7 +1711,9 @@ function updateCreatures(dt,pb,safe,extraC){
         if(dist(v.pos,S.pos)<30){ const nm=shortName(v); showSay(nm,'Go! Go, go!'); } }
       else { c.g.rotation.y=Math.atan2(v.pos.x-c.pos.x,v.pos.z-c.pos.z); c.g.rotation.x=0.15; c.armL.rotation.x=-1.4; c.armR.rotation.x=-1.4; c.armL.rotation.z=-0.35; c.armR.rotation.z=0.35; c.elL.rotation.x=c.elR.rotation.x=-0.4;
         c.head.rotation.x=0.25; if(c.mouth) c.mouth.scale.y=lerp(c.mouth.scale.y,0.06,dt*4);
-        if(v.seizeT>2.1){ c.g.rotation.x=0; c.armL.rotation.z=c.armR.rotation.z=0; if(c.mouth) c.mouth.scale.y=c.mouth.userData.rest; killNPC(v,c); } }
+        if(v.seizeT>1.0 && !v.fought){ v.fought=true; if(Math.random()<0.5){ v.seized=false; v.seizeT=0; v.g.rotation.x=0; c.state='wander'; c.prey=null; c.preyT=12; c.g.rotation.x=0; c.armL.rotation.z=c.armR.rotation.z=0; if(c.mouth) c.mouth.scale.y=c.mouth.userData.rest;
+            if(dist(v.pos,S.pos)<40) showSay(shortName(v),'Get off me!'); } }
+        if(v.seized && v.seizeT>3.2){ c.g.rotation.x=0; c.armL.rotation.z=c.armR.rotation.z=0; if(c.mouth) c.mouth.scale.y=c.mouth.userData.rest; killNPC(v,c); } }
     } else if(c.state==='hunt'){
       const p=c.prey; moveActor(c,navTarget(c,p.pos,false),baseSpeed,dt,extraC);
       if(d<26){ c.stepAcc+=baseSpeed*dt; if(c.stepAcc>1.25){ c.stepAcc=0; sfx.stepAt(c.pos.x,c.pos.z); } }
@@ -1973,9 +1977,14 @@ function placePoint(place){
 }
 function desiredPlace(a){ const h=S.hour, off=a.def.offset, end=S.late===a?20.6:17.6+off;
   if(a.leaving && h>=7 && h<18.5) return 'exitRoad'; // waiting by the road out, in daylight
-  return (h>=7.4+off && h<end) ? a.def.work : a.def.home; }
+  return (h>=7.4+off && h<end) ? a.def.work : refugeFor(a); }
+// home, unless someone took the stone off its wall: then the nearest place that still has one
+const REFUGES=['booneHouse','bar','diner','clinic','farmhouse','station'];
+function refugeFor(a){ const home=B[a.def.home]; if(home.talisman) return a.def.home;
+  let best=null, bd=1e9; for(const k of REFUGES){ const b=B[k]; if(!b.talisman) continue; const d=Math.hypot(b.x-home.x,b.z-home.z); if(d<bd){ bd=d; best=k; } }
+  return best||a.def.home; }
 // some evenings one of the grown-ups loses track of time
-function pickLate(){ S.late=null; if(S.day<2 || Math.random()>0.45) return;
+function pickLate(){ S.late=null; if(S.day<2 || Math.random()>0.15) return;
   const c=npcs.filter(a=>!a.dead && a.def.work!==a.def.home && (a.def.look.scale||1)>0.8); if(c.length) S.late=pick(c); }
 for(const def of PEOPLE){
   const a=makeHumanoid(def.look); a.dead=false; a.kind='npc'; a.def=def; a.met=false; a.talking=false; a.place=null; a.goal=null; a.waitT=0; a.patrolI=0; a.barkT=rnd(5,20); a.otherI=0; a.favorDay=0; a.favorDone=false; a.askedThings=false;
@@ -2000,7 +2009,7 @@ function updateNPCs(dt,extraN,outsideAtDusk){
     if(a.sayT>0) a.sayT-=dt;
     const want=desiredPlace(a), P=PLACES[want];
     if(a.place!==want){ a.place=want; a.goal=P.points?P.points[a.patrolI%P.points.length]:placePoint(want); a.waitT=0; }
-    if(isNight() && S.late!==a && a.place===a.def.home && buildingAt(a.pos.x,a.pos.z)!==B[a.def.home]){ const p=placePoint(a.def.home); placeActor(a,p.x,p.z); a.goal=p; a.via=null; }
+    if(isNight() && S.late!==a && a.place!==a.def.work && PLACES[a.place] && PLACES[a.place].b && buildingAt(a.pos.x,a.pos.z)!==B[PLACES[a.place].b]){ const p=placePoint(a.place); placeActor(a,p.x,p.z); a.goal=p; a.via=null; }
     const d=dist(a.pos,a.goal);
     const hunted=creatures.some(c=>c.prey===a && dist(c.pos,a.pos)<18);
     if(hunted && a.place!==a.def.home && B[a.def.home].talisman){ a.place=a.def.home; a.goal=placePoint(a.def.home); a.waitT=0; }
@@ -2027,6 +2036,7 @@ function startTalk(a){
   const d=a.def; let lines;
   if(!a.met){ a.met=true; lines=d.intro.slice(); }
   else if(S.hour>=17.5 && S.hour<20 && !buildingAt(S.pos.x,S.pos.z)) lines=[pick(DUSK_BARKS)];
+  else if(refugeFor(a)!==d.home && a.refugeDay!==S.day){ a.refugeDay=S.day; const r=B[refugeFor(a)]; lines=[`Somebody took the stone off our wall. We're sleeping at the ${r.name.replace(/^The /,'')} until it's back.`]; }
   else { const gr=griefFor(a); lines=gr?[gr]:(S.farm.townHunger&&Math.random()<0.6)?[pick(HUNGER_LINES)]:[pick(isNight()&&d.night?d.night:d.hello)]; }
   a.talking=true; talk={a,lines,i:0,mode:'lines',learnQ:[]}; S.ui='dialog';
   $('dlgName').textContent=d.name; $('dlgRole').textContent=d.role; renderTalk(); $('dialog').hidden=false; sfx.pick();
@@ -2533,7 +2543,7 @@ function update(dt){
 
   const pb=buildingAt(S.pos.x,S.pos.z), safe=!!(pb&&pb.talisman);
   const waiting=!S.sleep && keys.KeyT && safe && (isNight()||S.hour>=19) && !S.ui;
-  hourPrev=S.hour; S.hour+=dt/HOUR_SEC*(waiting?14:S.sleep?SLEEP_RATE:1); if(S.hour>=24) S.hour-=24;
+  hourPrev=S.hour; S.hour+=dt/HOUR_SEC*(waiting?24:S.sleep?SLEEP_RATE:1); if(S.hour>=24) S.hour-=24;
   if(crossed(hourPrev,S.hour,18.5)) showMsg('The light is going. People are heading indoors. You should too.'+(S.late&&!S.late.dead?` Nobody has seen ${shortName(S.late)} start for home.`:''));
   if(crossed(hourPrev,S.hour,19.5)) sfx.bell();
   farmHours(hourPrev,S.hour);
@@ -2557,7 +2567,7 @@ function update(dt){
     S.bob+=dt*speed*1.75; if(Math.floor(S.bob/Math.PI)!==S.lastStep){ S.lastStep=Math.floor(S.bob/Math.PI); sfx.step(pb?'wood':Math.abs(S.pos.x)<4?'road':'grass'); }
   }
   // flashlight batteries
-  if(S.flashlight){ S.battery-=dt/170; if(S.battery<=0){ S.battery=0; S.flashlight=false; sfx.click(); showMsg(S.batteries?'The flashlight dies. Press R to put in fresh batteries.':'The flashlight dies. You have no spare batteries.'); } }
+  if(S.flashlight){ S.battery-=dt/450; if(S.battery<=0){ S.battery=0; S.flashlight=false; sfx.click(); showMsg(S.batteries?'The flashlight dies. Press R to put in fresh batteries.':'The flashlight dies. You have no spare batteries.'); } }
   if(Math.abs(S.pos.x)>WORLD||Math.abs(S.pos.z)>WORLD){
     const onRoad=Math.abs(S.pos.x)<14;
     if(S.exitOpen && isDaylight() && onRoad && S.pos.z<-WORLD){ win(); return; }

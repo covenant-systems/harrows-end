@@ -38,7 +38,7 @@ Then go to http://localhost:8000.
 
 ## Getting started
 
-You wake up in your wrecked car on the road south of town at 2 p.m. Open the trunk and take what you need, one thing at a time: your flashlight, two spare batteries, three road flares, a wool blanket, a thermos of cold coffee and an old road atlas. The flashlight drains while it's on (a set of batteries lasts about one night), so you'll want spares. Road flares burn red for about a minute of real time, and nothing from the woods will step inside their light, which can buy you a way out of a bad spot. The blanket makes sleeping on a floor or the ground less miserable. For more batteries: you can find them in the sheriff's office, the general store, the gas station and the Tanners' barn, and two of the townsfolk will give you some if you ask.
+You wake up in your wrecked car on the road south of town at 2 p.m. Open the trunk and take what you need, one thing at a time: your flashlight, two spare batteries, three road flares, a wool blanket, a thermos of cold coffee and an old road atlas. The flashlight drains while it's on (a set of batteries lasts most of a night), so you'll want spares. Road flares burn red for about a minute of real time, and nothing from the woods will step inside their light, which can buy you a way out of a bad spot. The blanket makes sleeping on a floor or the ground less miserable. For more batteries: you can find them in the sheriff's office, the general store, the gas station and the Tanners' barn, and two of the townsfolk will give you some if you ask.
 
 ## Settings
 
@@ -116,7 +116,7 @@ To sleep through the night:
 
 Everyone keeps a daily routine: out to work in the morning, home before dark. They open and close doors as they go, glance at you as you pass, say hello, and shout at you to get inside if they catch you out at dusk. You can stay the night with any of them.
 
-The townsfolk aren't safe either. The things at night hunt anyone they find outside or in a room without a talisman. Some evenings one of the grown-ups loses track of time and starts home after dark (you'll hear at dusk that nobody has seen them leave). If you take the talisman off someone's wall, the creatures can smell that house from across town. When one of them catches someone it holds on for a couple of seconds while they struggle; a flare dropped beside them in that moment drives it off, and they'll run for home. Whoever dies stays dead, and the people who loved them will tell you about it the next time you talk. They leave their things where they fell, and if they knew something you needed, you'll find it written there.
+The townsfolk aren't safe either. The things at night hunt anyone they find outside or in a room without a talisman. Once in a while one of the grown-ups loses track of time and starts home after dark (you'll hear at dusk that nobody has seen them leave). If you take the talisman off someone's wall, that family goes to sleep somewhere that still has one, and they'll tell you so; only if nowhere in town is protected are they left in the open. Someone who gets caught has a fair chance to fight free, and the town never loses more than one person in a night. When one of them catches someone it holds on for a couple of seconds while they struggle; a flare dropped beside them in that moment drives it off, and they'll run for home. Whoever dies stays dead, and the people who loved them will tell you about it the next time you talk. They leave their things where they fell, and if they knew something you needed, you'll find it written there.
 
 Talking to someone opens a menu: ask about getting out, about the things at night, about the other townsfolk, ask for a favor (coffee from Marisol makes running less tiring, bread from Ruth helps you get your breath back, Dale and Nessa hand over batteries, Eli shares a survival tip), or just chat. Options with something new to hear are marked. People talk with their hands and their heads, and their mouths move with a murmur of voice as they speak.
 
@@ -141,7 +141,7 @@ Most of them look like ordinary people, until you're close enough to see the smi
 
 ## How it works
 
-- **Day and night.** A full day takes about 6 minutes, and night lasts about 2½ of them. People head home in the late afternoon; a bell rings at dusk. More creatures come each night.
+- **Day and night.** A full day takes about 16 minutes, and night lasts about 6½ of them. People head home in the late afternoon; a bell rings at dusk. More creatures come each night.
 - **Talismans.** A room is safe only while a talisman hangs by its door. Creatures can't cross that doorway; they knock and try to talk you into opening up, sometimes in the voice of someone you know. In a room without a talisman, a closed door won't stop them. You can carry one talisman at a time and move it from room to room.
 - **The loop.** Walk out of town in any direction and you come back in from the other side.
 - **Finding the way out.** Nothing tells you what to do at the start. You learn it from the townsfolk, from notes, and by stumbling onto things in the woods. Characters with something new to say are marked when you look at them, and everything you learn goes into your journal. The map belonged to a man who went missing, and you have to find it.
