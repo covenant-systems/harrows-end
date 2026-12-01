@@ -32,6 +32,8 @@ Then go to http://localhost:8000.
 | T | Hold to wait for dawn while protected |
 | Z | Sleep where you stand (floor or ground) |
 | G | Strike a road flare and drop it |
+| Q | Eat something you're carrying |
+| B | Drink from your canteen |
 | N | Music on or off |
 
 ## Getting started
@@ -57,6 +59,24 @@ You wake up in your wrecked car on the road south of town at 2 p.m. Open the tru
 Press Esc to pause, then **Save game**. You can save any time in daylight, but after dark only behind a talisman. The game also saves itself at dawn and whenever you wake up from a proper sleep. Next time you open the page, **Continue** picks up from whichever save is newer; **New game** starts over at your car without deleting your save until you save over it.
 
 Saves live in your browser's local storage, so they stay on that browser and that device. Everything you've done is kept: where you are, the time, what you're carrying, what you've learned and who told you, the talismans you've moved, the doors you've left open, the relics, and who in town is still alive.
+
+## Food, water and the farm
+
+You get hungry and thirsty. Thirst comes faster: you'll want a drink every half a day or so, and a real meal about once a day. Hungry or thirsty, your stamina shrinks; worse than that and you slow down and the world dims. Go long enough with nothing and you collapse. The first time it happens in town, someone finds you and you wake up in the clinic the next morning. After that, or out in the woods, or with nobody left alive to find you, you don't wake up.
+
+**Water.** Most houses have a working tap, though nobody can explain where the water comes from. Some mornings the taps run dry until someone turns the valve at the foot of the water tower. The hand pump by the farmhouse always works. The general store has a canteen (three drinks, refill at any tap or the pump).
+
+**Food.** Everyone in town eats from the pantry in the diner's kitchen, and each living person eats a day's worth every dawn. Bring what you grow and gather to the pantry, take a meal when you need one, or eat at the counter while Marisol is cooking. The general store has a few cans left, and Ruth will give you bread.
+
+**The farm.**
+- **Garden:** eight plots west of the corn. Take seeds from the sacks in the barn (once a day), plant them, and water them every day with the watering can from the barn; they're ready in three days. Two days without water and they die, and ripe plants rot if you leave them.
+- **Hens:** five, in the coop south-west of the farmhouse. Scatter feed every day and they lay the next morning. Latch the coop at dusk, or something will get in. Unfed for four days, they start dying.
+- **The cow:** in the barn. She needs hay and a full trough (two cans of water) every day before she gives milk. Neglect her and she falls sick, then dies. Keep the barn door shut at night.
+- **Corn:** pick a few ears a day from the end of the field.
+
+Abel and Ruth do the farm chores while they're alive, and Abel's corn feeds the town. If they die, all of it falls to you, and if the pantry runs dry the town goes hungry.
+
+**Power.** The lights work, somehow. Some nights every light in town goes out at once, and stays out until someone resets the breakers on the post by the diner. Dale fixes it in the morning if he's alive.
 
 ## Sleep
 
