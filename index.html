@@ -78,6 +78,9 @@ html,body{height:100%;margin:0;background:var(--night);color:var(--ink);overflow
 .btn{pointer-events:auto;justify-self:start;font-family:var(--font-mono);font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:var(--night);background:var(--ink);border:0;border-radius:3px;padding:12px 20px;cursor:pointer}
 .btn:focus-visible{outline:2px solid var(--warn);outline-offset:3px}
 .small{font-size:12px;color:var(--dim);font-family:var(--font-mono)}
+.sgrid{display:grid;grid-template-columns:minmax(90px,auto) 110px 1fr;gap:6px 12px;align-items:center;font-size:14px}
+.sbar{display:block;height:6px;background:rgba(60,50,40,.18);border-radius:3px;overflow:hidden}
+.sbar i{display:block;height:100%;background:#6a4a2a}
 #qualityNote{font-family:var(--font-mono);font-size:12px;color:var(--dim)}
 #settings .inner{max-width:560px;width:calc(100vw - 32px);max-height:calc(100vh - 32px);overflow:auto}
 .setGroup{display:grid;gap:10px;border-top:1px solid rgba(232,225,207,.15);padding-top:14px}
@@ -156,6 +159,7 @@ html,body{height:100%;margin:0;background:var(--night);color:var(--ink);overflow
       <kbd>F</kbd><span>Flashlight &nbsp;·&nbsp; <kbd>R</kbd> to change batteries</span>
       <kbd>M</kbd><span>Map (if you can find one)</span>
       <kbd>J</kbd><span>Journal: what you've learned</span>
+      <kbd>C</kbd><span>Character sheet: skills, gear, the people you know</span>
       <kbd>T</kbd><span>Hold to wait for dawn while protected</span>
       <kbd>Z</kbd><span>Sleep where you stand, or press <kbd>E</kbd> on a bed or couch</span>
       <kbd>G</kbd><span>Strike a road flare and drop it (if you have any)</span>
@@ -207,6 +211,7 @@ html,body{height:100%;margin:0;background:var(--night);color:var(--ink);overflow
 
 <div id="note" class="paper" hidden><div id="noteBody"></div><div class="close">E or Esc to put it down</div></div>
 <div id="journal" class="paper" hidden><div id="journalBody"></div><div class="close">J to close</div></div>
+<div id="sheet" class="paper" hidden><div id="sheetBody"></div><div class="close">C to close</div></div>
 <div id="mapWrap" hidden><canvas id="mapC" width="640" height="640"></canvas></div>
 <div id="tuner" hidden>
   <div class="small" style="letter-spacing:.12em;text-transform:uppercase">Shortwave receiver &nbsp;·&nbsp; A / D or mouse wheel to tune &nbsp;·&nbsp; E to step away</div>
@@ -418,6 +423,7 @@ const S = {
   hunger:0.8, thirst:0.9, food:{}, hasCanteen:false, canteen:0, hasCan:false, can:0, seeds:0, starveT:0, needTier:0, weak:false, rescued:false, faint:false, power:true, water:true,
   farm:{store:30, hens:[true,true,true,true,true], henFed:false, henHunger:0, eggs:0, coopLatched:true, cow:{alive:true,neglect:0,fed:false,watered:false,milked:false,milkReady:true,sick:false},
     plots:Array.from({length:8},()=>({st:0,watered:false,dry:0,ripe:0})), cornPicked:0, seedDay:0, townHunger:0, cansStore:6, news:[]},
+  skills:{}, trust:{}, trustDay:{}, quests:{}, gear:{}, questItems:{}, searched:{}, barGen:false,
   lostTonight:[], late:null, trunkOpen:false, flares:0, blanket:false, fatigue:0.3, insomnia:0, sleep:null, earplugs:false, dosed:false, sore:false, wakes:0, tierShown:0, started:false, paused:false, dead:false, won:false, ui:null, locked:false, noLock:false,
   hour:14, day:1, deaths:0, time:0,
   pos:{x:-3.4,z:93.4}, yaw:2.85, pitch:0, stamina:1, tired:false, bob:0, lastStep:0,
@@ -657,7 +663,7 @@ const F = {
     fbox(b,(u0+u1)/2,(v0+v1)/2,su,sv,0.07,M.iron,2.35); fbox(b,(u0+u1)/2,(v0+v1)/2,su,sv,0.07,M.iron,1.1); colUV(b,(u0+u1)/2,(v0+v1)/2,alongU?L:0.14,alongU?0.14:L); },
   lamp(b,u,v,y=0.79){ const p=Luv(b,u,v); scyl(0.08,0.1,0.04,10,MF.brass,p.x,y+0.02,p.z); scyl(0.015,0.015,0.24,6,MF.brass,p.x,y+0.14,p.z); scyl(0.09,0.16,0.2,12,M.lampshade,p.x,y+0.34,p.z); },
   floorLamp(b,u,v){ const p=Luv(b,u,v); scyl(0.14,0.16,0.04,12,MF.brass,p.x,0.02,p.z); scyl(0.018,0.018,1.45,6,MF.brass,p.x,0.74,p.z); scyl(0.12,0.22,0.28,12,M.lampshade,p.x,1.55,p.z); addCircle(p.x,p.z,0.18); },
-  cabinet(b,u,v,su,sv,h,mat=M.woodLight){ const f=faceOf(b,u,v), [w,d]=wdOf(f,su,sv); colUV(b,u,v,su,sv); lb(b,u,v,f,0,0,0,w,h,d,mat);
+  cabinet(b,u,v,su,sv,h,mat=M.woodLight){ searchSpot(b,u,v,'cupboard'); const f=faceOf(b,u,v), [w,d]=wdOf(f,su,sv); colUV(b,u,v,su,sv); lb(b,u,v,f,0,0,0,w,h,d,mat);
     for(const s of [-1,1]){ lb(b,u,v,f,s*w/4,d/2,0.08,w/2-0.05,h-0.16,0.02,M.wood); lb(b,u,v,f,s*0.05,d/2+0.01,h*0.5,0.025,0.12,0.03,MF.chrome); } lb(b,u,v,f,0,0,h,w+0.04,0.04,d+0.04,M.wood); },
   // a stove: four burners, an oven door with a window, knobs on the backsplash
   stove(b,u,v){ const f=faceOf(b,u,v); colUV(b,u,v,0.9,0.8); lb(b,u,v,f,0,0,0.06,0.86,0.84,0.66,MF.enamel); lb(b,u,v,f,0,-0.02,0,0.8,0.06,0.6,MF.black);
@@ -684,9 +690,9 @@ const F = {
     P(0,0,0.06,L,0.32,W,mat); for(const s of [-1,1]) for(const q of [-1,1]) P(s*(L/2-0.06),q*(W/2-0.06),0,0.06,0.06,0.06,M.dark);
     const n=L>=1.6?3:1; for(let i=0;i<n;i++) P(-L/2+0.12+(i+0.5)*(L-0.24)/n,-0.05,0.38,(L-0.24)/n-0.02,0.12,W-0.3,mat);
     P(0,W/2-0.1,0.38,L,0.52,0.2,mat); for(const s of [-1,1]) P(s*(L/2-0.08),0,0.38,0.16,0.24,W,mat); },
-  wardrobe(b,u,v,su=1.2,sv=0.6){ const f=faceOf(b,u,v), [w,d]=wdOf(f,su,sv); colUV(b,u,v,su,sv); lb(b,u,v,f,0,0,0.08,w,1.85,d,M.wood); lb(b,u,v,f,0,0,1.93,w+0.06,0.07,d+0.06,M.wood);
+  wardrobe(b,u,v,su=1.2,sv=0.6){ searchSpot(b,u,v,'wardrobe'); const f=faceOf(b,u,v), [w,d]=wdOf(f,su,sv); colUV(b,u,v,su,sv); lb(b,u,v,f,0,0,0.08,w,1.85,d,M.wood); lb(b,u,v,f,0,0,1.93,w+0.06,0.07,d+0.06,M.wood);
     for(const s of [-1,1]){ lb(b,u,v,f,s*w/4,d/2,0.18,w/2-0.08,1.62,0.02,M.woodLight); lb(b,u,v,f,s*0.07,d/2+0.01,1.0,0.03,0.03,0.04,MF.brass); lb(b,u,v,f,s*(w/2-0.06),0,0,0.08,0.08,d-0.06,M.dark); } },
-  dresser(b,u,v,su=1.4,sv=0.5){ const f=faceOf(b,u,v), [w,d]=wdOf(f,su,sv); colUV(b,u,v,su,sv); lb(b,u,v,f,0,0,0.06,w,0.84,d,M.woodLight); lb(b,u,v,f,0,0,0.9,w+0.04,0.04,d+0.04,M.wood);
+  dresser(b,u,v,su=1.4,sv=0.5){ searchSpot(b,u,v,'dresser'); const f=faceOf(b,u,v), [w,d]=wdOf(f,su,sv); colUV(b,u,v,su,sv); lb(b,u,v,f,0,0,0.06,w,0.84,d,M.woodLight); lb(b,u,v,f,0,0,0.9,w+0.04,0.04,d+0.04,M.wood);
     for(let i=0;i<3;i++){ lb(b,u,v,f,0,d/2,0.12+i*0.26,w-0.08,0.22,0.02,M.wood); for(const s of [-1,1]) lb(b,u,v,f,s*w/4,d/2+0.01,0.22+i*0.26,0.06,0.025,0.03,MF.brass); }
     lb(b,u,v,f,0,-d/2+0.04,0.94,w*0.5,0.5,0.03,phong({color:0x8a9aa0,shininess:90,specular:0x999999})); },
   piano(b,u,v,su=1.5,sv=0.6){ const f=faceOf(b,u,v), [w,d]=wdOf(f,su,sv); colUV(b,u,v,su,sv); lb(b,u,v,f,0,-0.1,0,w,1.25,d-0.2,M.dark); lb(b,u,v,f,0,d/2-0.12,0.72,w-0.1,0.06,0.24,M.dark);
@@ -745,7 +751,7 @@ function wakeUp(why,text){
 function disturb(p,text){
   if(!S.sleep) return;
   let m=1; const b=buildingAt(S.pos.x,S.pos.z);
-  if(S.earplugs) m*=0.3;
+  if(S.earplugs) m*=0.3; m*=1-0.08*skillLv('nerve');
   if(S.dosed) m*=0.08;
   if(b && b.parts && b.parts.length && vOf(b,S.pos)>b.parts[0].v) m*=0.5;     // a back room, away from the door and front windows
   if(b && npcs.some(a=>!a.dead && buildingAt(a.pos.x,a.pos.z)===b)) m*=0.6;  // someone else in the house
@@ -778,7 +784,7 @@ function updatePhantom(dt){
 }
 function updateMind(dt,pb,safe){
   const hrs=dt/HOUR_SEC*(S.sleep?0:1);
-  if(!S.sleep) S.fatigue=clamp(S.fatigue+hrs/30*(1+S.insomnia*0.7)*(S.coffee?0.6:1),0,1);
+  if(!S.sleep) S.fatigue=clamp(S.fatigue+hrs/30*(1+S.insomnia*0.7)*(S.coffee?0.6:1)*(wearing('woolHat')?0.85:1),0,1);
   const tier=S.fatigue>=0.85?3:S.fatigue>=0.68?2:S.fatigue>=0.5?1:0;
   if(tier>S.tierShown && !S.sleep){ S.tierShown=tier; showMsg(['','You\'re getting tired. You\'ll need to sleep somewhere tonight, and somewhere with a talisman.','Your eyes keep sliding out of focus. Your legs feel heavy. You need to sleep.','You haven\'t slept in far too long. The edges of things have started to move.'][tier],6); }
   if(tier<S.tierShown) S.tierShown=tier;
@@ -787,7 +793,7 @@ function updateMind(dt,pb,safe){
   $('haze').style.backdropFilter=$('haze').style.webkitBackdropFilter=dl>0.05&&!S.sleep?`blur(${(dl*1.6*(0.6+0.4*Math.sin(S.time*0.6))).toFixed(2)}px)`:'';
   updatePhantom(dt);
   if(dl>0 && !S.sleep && !S.ui){
-    halluT-=dt*(0.3+dl*1.2); if(halluT<=0){ halluT=rnd(25,55); hallucinate(pb); }
+    halluT-=dt*(0.3+dl*1.2)*(1-0.1*skillLv('nerve')); if(halluT<=0){ halluT=rnd(25,55); hallucinate(pb); }
     // microsleeps: you blink and lose a second
     if(blinkT<=0 && dl>0.5 && Math.random()<dt*0.035*dl){ blinkT=rnd(0.7,1.5); $('sleep').className='blink'; $('sleep').style.opacity=1; $('sleepTxt').innerHTML=''; }
   }
@@ -831,7 +837,7 @@ function addNotePost(x,z,rotY,title,text,key,learnKeys){
 function addBatteries(x,y,z,count,text){
   const g=new THREE.Group(); g.position.set(x,y,z); scene.add(g); PICKUPS.push(g);
   for(let i=0;i<count;i++){ const c=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,0.11,8),M.battery); c.rotation.z=Math.PI/2; c.position.set(0,0.03,(i-(count-1)/2)*0.07); g.add(c); }
-  const it=addInteract({x,y,z,r:2.2,enabled:()=>g.visible,label:()=>`Take the batteries (${count})`,act:()=>{ g.visible=false; S.batteries+=count; sfx.pick(); showMsg(text||`${count} batteries. Enough to keep the light on a while longer.`); }});
+  const it=addInteract({x,y,z,r:2.2,enabled:()=>g.visible,label:()=>`Take the batteries (${count})`,act:()=>{ g.visible=false; S.batteries+=count; sfx.pick(); addXP('scavenging',3); showMsg(text||`${count} batteries. Enough to keep the light on a while longer.`); }});
   return g;
 }
 
@@ -948,7 +954,7 @@ let spareTal;
 { const p=Luv(B.gasBooth,-0.4,2.6); addBatteries(p.x,1.05,p.z,2); }
 { const p=Luv(B.store,-1.9,1.6), g=new THREE.Group(); g.position.set(p.x,1.05,p.z); scene.add(g);
   box(0.12,0.04,0.12,lam(0x8a8a90),0,0.02,0,g); for(const o of [-0.025,0.025]){ const c=new THREE.Mesh(new THREE.CylinderGeometry(0.015,0.018,0.03,8),lam(0xe8d8a0)); c.position.set(o,0.055,0); g.add(c); }
-  PICKUPS.push(g); addInteract({x:p.x,y:1.1,z:p.z,r:2.2,enabled:()=>g.visible,label:()=>'Take the wax earplugs',act:()=>{ g.visible=false; S.earplugs=true; sfx.pick(); showMsg("A tin of wax earplugs. <em>For the light sleeper.</em> Out here everyone is a light sleeper. (Things at the door are less likely to wake you.)",6); }}); }
+  PICKUPS.push(g); addInteract({x:p.x,y:1.1,z:p.z,r:2.2,enabled:()=>g.visible,label:()=>'Take the wax earplugs',act:()=>{ g.visible=false; S.earplugs=true; sfx.pick(); addXP('scavenging',3); showMsg("A tin of wax earplugs. <em>For the light sleeper.</em> Out here everyone is a light sleeper. (Things at the door are less likely to wake you.)",6); }}); }
 { const p=Luv(B.barn,4.4,3.2); addBatteries(p.x,0.81,p.z,2,'A shoebox of batteries on top of the crate, right where Abel said.'); }
 
 // water tower, lamps, mailboxes, benches, the farm road
@@ -1098,7 +1104,7 @@ const trunkItems=[];
   const at=mk(-0.12,Y+0.012,1.86); { box(0.3,0.024,0.4,lam(0xffffff,{map:textTex([{t:'ROAD',f:'bold 30px Georgia'},{t:'ATLAS',f:'bold 30px Georgia'},{t:'1987',f:'18px Georgia'}],128,160,'#2c4a7a','#e8dca8','24px Georgia')}),0,0,0,at); at.rotation.y=-0.25; }
   g.updateMatrixWorld(true);
   const wp=o=>{ const v=new THREE.Vector3(); o.getWorldPosition(v); return v; };
-  const addItem=(obj,label,take,keep)=>{ const v=wp(obj); trunkItems.push(obj); addInteract({x:v.x,y:v.y,z:v.z,r:2.9,small:true,enabled:()=>S.trunkOpen&&obj.visible,label:()=>label,act:()=>{ if(!keep) obj.visible=false; take(); }}); };
+  const addItem=(obj,label,take,keep)=>{ const v=wp(obj); trunkItems.push(obj); addInteract({x:v.x,y:v.y,z:v.z,r:2.9,small:true,enabled:()=>S.trunkOpen&&obj.visible,label:()=>label,act:()=>{ if(!keep){ obj.visible=false; addXP('scavenging',2); } take(); }}); };
   addItem(fl,'Take the flashlight',()=>{ S.hasLight=true; sfx.pick(); showMsg('Your flashlight. It still works. <span style="color:var(--warn)">F to switch it on.</span>',5); });
   addItem(bt,'Take the batteries',()=>{ S.batteries+=2; sfx.pick(); showMsg('Two spare batteries. <span style="color:var(--warn)">R to swap them in when the light runs low.</span>',5); });
   addItem(fr,'Take the road flares',()=>{ S.flares+=3; sfx.pick(); showMsg('Three road flares. <span style="color:var(--warn)">G to strike one and drop it.</span> They burn red for a few minutes.',6); });
@@ -1122,7 +1128,7 @@ const WRECKS=[
 for(const w of WRECKS){ const g=new THREE.Group(); g.position.set(w.x,0,w.z); g.rotation.y=w.r; scene.add(g);
   buildCar(g,w.c,{rust:true,flats:w.flats,broken:w.broken,plate:w.plate}); g.rotation.z=w.flats.length===1?0.02:0;
   for(const k of [-1.2,0,1.2]) addCircle(w.x+Math.sin(w.r)*k,w.z+Math.cos(w.r)*k,1.0);
-  addInteract({x:w.x+Math.cos(w.r)*1.0,y:1.1,z:w.z-Math.sin(w.r)*1.0,r:2.6,label:()=>'Look inside the car',act:()=>showMsg(w.text,7)}); }
+  addInteract({x:w.x+Math.cos(w.r)*1.0,y:1.1,z:w.z-Math.sin(w.r)*1.0,r:2.6,label:()=>'Look inside the car',act:()=>{ showMsg(w.text,7); if(!S.visited['wreck'+w.plate]){ S.visited['wreck'+w.plate]=true; addXP('scavenging',3); } }}); }
 
 // flares: a few minutes of red light that the things outside won't cross
 const FLARE_R=7, FLARE_T=55, flares=[];
@@ -1376,7 +1382,7 @@ function makeHumanoid(o){
   } else { hp(H,HG.box,shade(skin,0.75),0,-0.06,0.111,0.045,0.008,0.01); hp(H,HG.box,shade(skin,0.85),0,-0.068,0.109,0.038,0.008,0.01); }
   // hair
   const cap=new THREE.SphereGeometry(1,16,10,0,Math.PI*2,0,Math.PI*0.52);
-  hp(H,cap,hm,0,0.03,-0.012,0.114,0.138,0.125,-0.42);                // hair: a cap tilted back off the forehead
+  hp(H,cap,hm,0,0.032,-0.006,0.115,0.138,0.126,-0.2);                // hair: a cap tilted back off the forehead
   hp(H,new THREE.SphereGeometry(1,14,8,Math.PI*1.12,Math.PI*0.76,Math.PI*0.3,Math.PI*0.42),hm,0,0.01,-0.008,0.113,0.13,0.123); // back of the head
   if(o.longHair){ hp(H,taper(0.11,0.09,0.32,12),hm,0,-0.1,-0.045,1,1,0.75); for(const s of [-1,1]) hp(H,HG.box,hm,s*0.113,-0.04,-0.02,0.02,0.22,0.08); }
   else for(const s of [-1,1]) hp(H,HG.box,hm,s*0.106,0.04,-0.02,0.012,0.05,0.05);
@@ -1425,7 +1431,7 @@ function drinkCanteen(){
 }
 function drinkAndFill(source){
   S.thirst=1; S.starveT=0; sfx.drink(); const got=[];
-  if(S.hasCanteen && S.canteen<3){ S.canteen=3; got.push('fill the canteen'); }
+  if(S.hasCanteen && S.canteen<canteenMax()){ S.canteen=canteenMax(); got.push('fill the canteen'); }
   if(S.hasCan && S.can<5){ S.can=5; got.push('fill the watering can'); }
   showMsg(`${source==='pump'?'The pump coughs, then gushes, cold and tasting of iron.':'Water, clear and cold. Nobody knows where it comes from.'} You drink${got.length?' and '+got.join(' and '):''}.`,3.5);
 }
@@ -1482,10 +1488,10 @@ function plotLabel(i){ const p=S.farm.plots[i];
   if(p.st===4) return 'Harvest the vegetables';
   return p.watered?'Seedlings, watered today':(S.hasCan&&S.can>0?'Water the plants':'The plants need water'); }
 function plotAct(i){ const p=S.farm.plots[i];
-  if(p.st===0){ if(!S.seeds){ showMsg('Nothing to plant. There are seed sacks in the barn.',3); return; } S.seeds--; p.st=1; p.watered=false; p.dry=0; sfx.pick(); showMsg('You press the seeds into the dirt. Water them every day.',3); }
+  if(p.st===0){ if(!S.seeds){ showMsg('Nothing to plant. There are seed sacks in the barn.',3); return; } S.seeds--; p.st=1; p.watered=false; p.dry=0; sfx.pick(); addXP('farming',2); showMsg('You press the seeds into the dirt. Water them every day.',3); }
   else if(p.st===5){ p.st=0; sfx.pick(); showMsg('You pull up the dead stalks.',2); }
-  else if(p.st===4){ p.st=0; p.ripe=0; addFood('veg',2); sfx.pick(); showMsg('Two handfuls of vegetables. Eat them, or take them to the pantry at the diner.',3.5); }
-  else if(!p.watered){ if(!S.hasCan){ showMsg("You've nothing to carry water in. There's a watering can in the barn.",3); return; } if(S.can<=0){ showMsg('The watering can is empty. The pump is by the farmhouse.',3); return; } S.can--; p.watered=true; sfx.drink(); showMsg(`Watered. ${S.can} left in the can.`,2); }
+  else if(p.st===4){ p.st=0; p.ripe=0; const n=2+(skillLv('farming')>=2?1:0)+yieldBonus(); addFood('veg',n); addXP('farming',4); sfx.pick(); showMsg((n===2?'Two':n===3?'Three':'Four')+' handfuls of vegetables. Eat them, or take them to the pantry at the diner.',3.5); }
+  else if(!p.watered){ if(!S.hasCan){ showMsg("You've nothing to carry water in. There's a watering can in the barn.",3); return; } if(S.can<=0){ showMsg('The watering can is empty. The pump is by the farmhouse.',3); return; } S.can--; p.watered=true; sfx.drink(); addXP('farming',1); showMsg(`Watered. ${S.can} left in the can.`,2); }
   else showMsg('Already watered today.',2);
   plotVis(i); }
 function plotVis(i){ const p=S.farm.plots[i], v=farmVis.plots[i]; if(!v) return;
@@ -1497,8 +1503,8 @@ function plotVis(i){ const p=S.farm.plots[i], v=farmVis.plots[i]; if(!v) return;
     const L=Math.hypot(x1-x0,z1-z0), mx=(x0+x1)/2, mz=(z0+z1)/2; const f=box(x0===x1?0.04:L,0.9,x0===x1?L:0.04,new THREE.MeshPhongMaterial({color:0x8a8a80,transparent:true,opacity:0.35,depthWrite:false}),mx,0.45,mz); f.castShadow=false; addBox(mx,mz,x0===x1?0.12:L,x0===x1?L:0.12); }
   farmVis.run=run;
   const bucket=new THREE.Mesh(new THREE.CylinderGeometry(0.16,0.13,0.3,10),M.metal); bucket.position.set(52.6,0.15,-8.0); scene.add(bucket);
-  addInteract({x:52.6,y:0.4,z:-8.0,r:2.2,label:()=>S.farm.henFed?'The hens have been fed today':'Scatter feed for the hens',act:()=>{ if(S.farm.henFed){ showMsg('They\'ve had today\'s feed.',2); return; } S.farm.henFed=true; sfx.pick(); showMsg('You scatter the feed. They come running, all elbows. Fed hens lay in the morning.',3.5); }});
-  addInteract({x:cx+0.6,y:0.9,z:cz+0.85,r:2.4,label:()=>S.farm.eggs?`Collect the eggs (${S.farm.eggs})`:'The nesting boxes (empty)',act:()=>{ if(!S.farm.eggs){ showMsg('No eggs. The hens lay in the morning, if they were fed the day before.',3); return; } addFood('egg',S.farm.eggs); showMsg(`${S.farm.eggs} egg${S.farm.eggs===1?'':'s'}, still warm.`,2.5); S.farm.eggs=0; sfx.pick(); }});
+  addInteract({x:52.6,y:0.4,z:-8.0,r:2.2,label:()=>S.farm.henFed?'The hens have been fed today':'Scatter feed for the hens',act:()=>{ if(S.farm.henFed){ showMsg('They\'ve had today\'s feed.',2); return; } S.farm.henFed=true; sfx.pick(); addXP('farming',2); const ru=npcs.find(a=>a.def.id==='ruth'); addTrust(ru,1,true); showMsg('You scatter the feed. They come running, all elbows. Fed hens lay in the morning.',3.5); }});
+  addInteract({x:cx+0.6,y:0.9,z:cz+0.85,r:2.4,label:()=>S.farm.eggs?`Collect the eggs (${S.farm.eggs})`:'The nesting boxes (empty)',act:()=>{ if(!S.farm.eggs){ showMsg('No eggs. The hens lay in the morning, if they were fed the day before.',3); return; } const ex=(skillLv('farming')>=4?1:0)+yieldBonus(); addFood('egg',S.farm.eggs+ex); addXP('farming',2); showMsg(`${S.farm.eggs+ex} egg${S.farm.eggs+ex===1?'':'s'}, still warm.`,2.5); S.farm.eggs=0; sfx.pick(); }});
   addInteract({x:cx-0.6,y:0.9,z:cz+0.85,r:2.4,label:()=>S.farm.coopLatched?'Unlatch the coop':'Latch the coop for the night',act:()=>{ S.farm.coopLatched=!S.farm.coopLatched; sfx.click(); showMsg(S.farm.coopLatched?'Latched. Whatever walks the yard tonight, it won\'t get in there.':'Unlatched. Don\'t forget it at dusk.',3); }});
   for(let i=0;i<5;i++){ const g=new THREE.Group(); const P=[]; hp(P,HG.sph,0xeeeae0,0,0.2,0,0.13,0.12,0.17); hp(P,HG.sph,0xeeeae0,0,0.33,0.12,0.07,0.075,0.07); hp(P,HG.box,0xc8281a,0,0.41,0.12,0.02,0.05,0.06); hp(P,HG.box,0xd8a030,0,0.33,0.2,0.025,0.02,0.05);
     hp(P,HG.sph,0xd8d4c8,0,0.24,-0.15,0.06,0.09,0.05); for(const s of [-1,1]) hp(P,HG.box,0xd8a030,s*0.05,0.05,0,0.015,0.1,0.015); hp(P,HG.sph,0x111111,0.045,0.35,0.16,0.012,0.012,0.012); hp(P,HG.sph,0x111111,-0.045,0.35,0.16,0.012,0.012,0.012);
@@ -1517,27 +1523,27 @@ function plotVis(i){ const p=S.farm.plots[i], v=farmVis.plots[i]; if(!v) return;
   addBox(p.x,p.z,1.6,1.6);
   addInteract({x:p.x,y:1.2,z:p.z,r:2.8,label:()=>!S.farm.cow.alive?'The stall is empty':S.farm.cow.fed?(S.farm.cow.milkReady&&!S.farm.cow.milked?'Milk the cow':'Pat the cow'):'Fork hay to the cow',act:()=>{ const c=S.farm.cow;
     if(!c.alive){ showMsg('Just the smell of her now.',2); return; }
-    if(!c.fed){ c.fed=true; sfx.pick(); showMsg('You fork hay into the manger. She eats like she\'s been waiting all day. She needs water too.',3.5); return; }
-    if(c.milkReady&&!c.milked){ c.milked=true; addFood('milk'); sfx.pick(); showMsg(c.sick?'A thin, sour trickle. She\'s not well.':'A pail of warm milk.',3); return; }
+    if(!c.fed){ c.fed=true; sfx.pick(); addXP('farming',2); addTrust(npcs.find(a=>a.def.id==='abel'),1,true); showMsg('You fork hay into the manger. She eats like she\'s been waiting all day. She needs water too.',3.5); return; }
+    if(c.milkReady&&!c.milked){ c.milked=true; addFood('milk',1+yieldBonus()); addXP('farming',3); sfx.pick(); showMsg(c.sick?'A thin, sour trickle. She\'s not well.':'A pail of warm milk.',3); return; }
     showMsg(c.sick?'She\'s off her feed and her eyes are dull. She needs hay and water, every day, for a while.':'She leans her head into your hand.',3); }});
   addInteract({x:t.x,y:0.5,z:t.z,r:2.2,label:()=>S.farm.cow.watered?'The trough is full':'Fill the trough',act:()=>{ const c=S.farm.cow; if(c.watered){ showMsg('Full.',1.5); return; }
-    if(!S.hasCan||S.can<2){ showMsg(S.hasCan?'You need at least two cans of water. The pump is in the yard.':'There\'s a watering can on the barn floor. Fill it at the pump.',3); return; } S.can-=2; c.watered=true; sfx.drink(); showMsg('You tip the water into the trough. She drinks straight away.',2.5); }});
+    if(!S.hasCan||S.can<2){ showMsg(S.hasCan?'You need at least two cans of water. The pump is in the yard.':'There\'s a watering can on the barn floor. Fill it at the pump.',3); return; } S.can-=2; c.watered=true; sfx.drink(); addXP('farming',2); showMsg('You tip the water into the trough. She drinks straight away.',2.5); }});
   const sp=Luv(b,2.6,2.0); box(0.5,0.6,0.4,lam(0xc8b890),sp.x,0.3,sp.z); box(0.5,0.6,0.4,lam(0xb8a878),sp.x+0.55,0.3,sp.z+0.1);
   addInteract({x:sp.x,y:0.7,z:sp.z,r:2.2,label:()=>S.farm.seedDay===S.day?'Seed sacks (you took some today)':'Take a handful of seeds',act:()=>{ if(S.farm.seedDay===S.day){ showMsg('Leave some for tomorrow. Abel counts them.',2.5); return; } S.farm.seedDay=S.day; S.seeds+=4; sfx.pick(); showMsg('Four handfuls of seed. The garden plots are west of the corn.',3); }});
   const cp=Luv(b,1.4,2.2), can=new THREE.Group(); can.position.set(cp.x,0,cp.z); scene.add(can); box(0.3,0.3,0.2,lam(0x3a6a4a),0,0.15,0,can); box(0.04,0.04,0.35,lam(0x3a6a4a),0,0.25,0.25,can).rotation.x=-0.6; PICKUPS.push(can);
   addInteract({x:cp.x,y:0.3,z:cp.z,r:2.2,enabled:()=>can.visible,label:()=>'Take the watering can',act:()=>{ can.visible=false; S.hasCan=true; sfx.pick(); showMsg('A dented watering can. It holds five waterings. Fill it at the pump or any tap.',3.5); }});
 }
 { // corn, there for the picking
-  addInteract({x:56.2,y:1.0,z:20,r:2.6,label:()=>S.farm.cornPicked>=6?'You\'ve picked what\'s ripe today':'Pick some corn',act:()=>{ if(S.farm.cornPicked>=6){ showMsg('That\'s all that\'s ripe on this end today.',2); return; } S.farm.cornPicked+=2; addFood('corn',2); sfx.pick(); showMsg('Two ears of corn.',2); }}); }
+  addInteract({x:56.2,y:1.0,z:20,r:2.6,label:()=>S.farm.cornPicked>=6?'You\'ve picked what\'s ripe today':'Pick some corn',act:()=>{ if(S.farm.cornPicked>=6){ showMsg('That\'s all that\'s ripe on this end today.',2); return; } S.farm.cornPicked+=2; const cn=2+(skillLv('farming')>=4?1:0)+yieldBonus(); addFood('corn',cn); addXP('farming',1); sfx.pick(); showMsg(`${cn} ears of corn.`,2); }}); }
 { // the general store: a canteen, and the last of the canned food
   const p=Luv(B.store,-2.6,3.4), g=new THREE.Group(); g.position.set(p.x,1.05,p.z); scene.add(g); const c=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.1,0.06,14),lam(0x5a6a4a)); c.rotation.x=Math.PI/2; c.position.y=0.1; g.add(c); PICKUPS.push(g);
-  addInteract({x:p.x,y:1.1,z:p.z,r:2.2,enabled:()=>g.visible,label:()=>'Take the canteen',act:()=>{ g.visible=false; S.hasCanteen=true; sfx.pick(); showMsg('An army-surplus canteen. Fill it at any tap or the pump. <span style="color:var(--warn)">B to drink.</span>',4); }});
+  addInteract({x:p.x,y:1.1,z:p.z,r:2.2,enabled:()=>g.visible,label:()=>'Take the canteen',act:()=>{ g.visible=false; S.hasCanteen=true; sfx.pick(); addXP('scavenging',3); showMsg('An army-surplus canteen. Fill it at any tap or the pump. <span style="color:var(--warn)">B to drink.</span>',4); }});
   const q=Luv(B.store,3,5.4); const cans=new THREE.Group(); cans.position.set(q.x,1.2,q.z); scene.add(cans); for(let i=0;i<6;i++){ const m=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,0.12,10),lam([0xa83a2a,0x2a5a8a,0xc8a030][i%3])); m.position.set((i-2.5)*0.12,0.06,0); cans.add(m); } farmVis.cans=cans;
-  addInteract({x:q.x,y:1.3,z:q.z,r:2.4,label:()=>S.farm.cansStore?`Take a can of food (${S.farm.cansStore} left)`:'Empty shelves',act:()=>{ if(!S.farm.cansStore){ showMsg('Nothing but dust and price stickers.',2); return; } S.farm.cansStore--; addFood('can'); sfx.pick(); showMsg(S.farm.cansStore?'A can of stew. Nobody will charge you.':'The last can. When it\'s gone, it\'s gone.',3); farmVis.cans.children.forEach((m,i)=>m.visible=i<S.farm.cansStore); }}); }
+  addInteract({x:q.x,y:1.3,z:q.z,r:2.4,label:()=>S.farm.cansStore?`Take a can of food (${S.farm.cansStore} left)`:'Empty shelves',act:()=>{ if(!S.farm.cansStore){ showMsg('Nothing but dust and price stickers.',2); return; } S.farm.cansStore--; addFood('can'); sfx.pick(); addXP('scavenging',2); showMsg(S.farm.cansStore?'A can of stew. Nobody will charge you.':'The last can. When it\'s gone, it\'s gone.',3); farmVis.cans.children.forEach((m,i)=>m.visible=i<S.farm.cansStore); }}); }
 { // the pantry at the diner, and the counter
   const p=Luv(B.diner,-4.6,12.4);
   addInteract({x:p.x,y:1.2,z:p.z,r:2.4,label:()=>foodValue()?`Stock the pantry (you have ${foodValue()} meals' worth)`:S.farm.store>=2?`Take a meal from the pantry (${Math.floor(S.farm.store/2)} left)`:'The pantry is bare',act:()=>{
-    if(foodValue()){ const v=foodValue(); S.farm.store+=v; for(const k of EAT_ORDER) S.food[k]=0; sfx.pick(); showMsg(`You stack it all on the shelves. The town has about ${Math.floor(S.farm.store/Math.max(1,npcs.filter(a=>!a.dead).length+1))} days of food.`,4); return; }
+    if(foodValue()){ const v=foodValue(); S.farm.store+=v; S.farm.donated=(S.farm.donated||0)+v; addTrust(npcs.find(a=>a.def.id==='marisol'),Math.min(8,v),true); for(const k of EAT_ORDER) S.food[k]=0; sfx.pick(); showMsg(`You stack it all on the shelves. The town has about ${Math.floor(S.farm.store/Math.max(1,npcs.filter(a=>!a.dead).length+1))} days of food.`,4); return; }
     if(S.farm.store<2){ showMsg('Bare shelves. Everyone in town eats from here.',3); return; } S.farm.store-=2; addFood('meal'); sfx.pick(); showMsg('You take a meal. Everyone in town eats from these shelves.',3); }});
   const c=Luv(B.diner,0.6,9.4);
   addInteract({x:c.x,y:1.05,z:c.z,r:2.2,label:()=>'Eat at the counter',enabled:()=>{ const m=npcs.find(a=>a.def.id==='marisol'); return !!m&&!m.dead&&buildingAt(m.pos.x,m.pos.z)===B.diner&&!isNight(); },act:()=>{
@@ -1600,6 +1606,119 @@ function updateFarm(dt){
 }
 
 for(let i=0;i<8;i++) plotVis(i);
+
+// ---------- skills, trust, side quests and gear ----------
+const SKILLS={
+  endurance:{name:'Endurance', how:'Running.', perk:l=>`Running tires you ${l*6}% slower and you get your breath back ${l*8}% faster.`},
+  farming:{name:'Farming', how:'Planting, watering, harvesting, and looking after the hens and the cow.', perk:l=>l>=4?'Harvests give an extra handful, the hens give an extra egg, and you pick more corn.':l>=2?'Harvests give an extra handful.':l>=1?'You know what you\'re doing out there.':'—'},
+  scavenging:{name:'Scavenging', how:'Picking things up, searching drawers and cupboards, looking in cars.', perk:l=>`Searching turns something up ${Math.round(scavChance(l)*100)}% of the time${l>=3?', and sometimes more than one thing':''}.`},
+  nerve:{name:'Nerve', how:'Being close to them and keeping your head.', perk:l=>`They notice you ${l*5}% later, you see fewer things that aren't there, and noises wake you less.`},
+};
+const SKILL_XP=[0,15,40,80,140,220];
+const skillLv=k=>{ const x=S.skills[k]||0; let l=0; while(l<5&&x>=SKILL_XP[l+1]) l++; return l; };
+function addXP(k,n){ const before=skillLv(k); S.skills[k]=(S.skills[k]||0)+n; const after=skillLv(k);
+  if(after>before){ sfx.chime(2); setTimeout(()=>showMsg(`<span style="color:var(--warn)">${SKILLS[k].name} ${after}.</span> ${SKILLS[k].perk(after)}`,5),300); } }
+const scavChance=l=>0.45+l*0.09;
+// gear: one thing in each slot, found or given
+const GEAR={
+  boots:{slot:'feet',name:'Tanner work boots',fx:'You get your breath back 25% faster, and running tires you 10% slower.'},
+  policeLight:{slot:'tool',name:"Dale's police flashlight",fx:'A brighter, wider beam, and batteries last 60% longer.'},
+  woolHat:{slot:'head',name:"Marisol's wool hat",fx:'Tiredness builds 15% slower.'},
+  gloves:{slot:'hands',name:'Leather work gloves',fx:'One more of everything you harvest, pick or collect.'},
+  satchel:{slot:'pack',name:"Nessa's canvas satchel",fx:'Your canteen holds five drinks instead of three.'},
+  darkCoat:{slot:'body',name:'Dark wool coat',fx:'They notice you 15% later.'},
+};
+const SLOTS=[['head','Head'],['body','Body'],['hands','Hands'],['feet','Feet'],['tool','Tool'],['pack','Pack']];
+const wearing=id=>Object.values(S.gear).includes(id);
+function giveGear(id){ const g=GEAR[id]; S.gear[g.slot]=id; sfx.pick(); setTimeout(()=>showMsg(`<span style="color:var(--warn)">${g.name}.</span> ${g.fx} <span style="color:var(--dim)">(C for your character sheet.)</span>`,6),1200); }
+const canteenMax=()=>wearing('satchel')?5:3;
+const yieldBonus=()=>(wearing('gloves')?1:0);
+// trust with each person
+const TRUST_TIERS=[[0,'Stranger'],[20,'Acquaintance'],[50,'Friend'],[80,'Close']];
+const trustOf=a=>S.trust[a.def.id]||0;
+const tierOf=v=>{ let t=TRUST_TIERS[0][1]; for(const [m,n] of TRUST_TIERS) if(v>=m) t=n; return t; };
+function addTrust(a,n,quiet){ if(!a||a.dead) return; const before=tierOf(trustOf(a)); S.trust[a.def.id]=clamp(trustOf(a)+n,0,100); const after=tierOf(trustOf(a));
+  if(after!==before && n>0 && !quiet) setTimeout(()=>showMsg(`<span style="color:var(--warn)">${shortName(a)} trusts you more.</span> ${after}${after==='Acquaintance'?': they might ask you for help.':after==='Friend'?': they\'ll do more for you.':after==='Close'?': they\'ll tell you who they were before.':''}`,5),600); }
+const FAVORITE={dale:'can',marisol:'veg',eli:'corn',vance:'bread',abel:'milk',ruth:'veg',june:'egg',pip:'bread',cormac:'milk',nessa:'can'};
+const BIO={
+  dale:"Dale Boone was a county deputy for nineteen years. He took the detour because Eli was carsick and wanted to stop. He has never told Eli that.",
+  marisol:"Marisol ran a lunch counter in Tucson with her sister. She still writes her sister a letter every Sunday and keeps them in a shoebox under the bed.",
+  eli:"Eli was going to try out for the varsity team. He still runs the road every morning, as far as the sign, and back, and doesn't tell anyone.",
+  vance:"Imogen Vance was a trauma surgeon in Chicago. She was driving to her mother's funeral. She has stitched up every person in this town at least once.",
+  abel:"Abel Tanner grew corn in Nebraska for thirty years. The corn here grows exactly the same, every season, to the stalk. He measures it. It frightens him.",
+  ruth:"Ruth taught third grade. She still teaches June and Pip every morning at the kitchen table, from the one textbook she had in the car.",
+  june:"June has drawn a map of the town on the inside of her closet door, and added everyone who's come and gone. Some of the names have crosses by them.",
+  pip:"Pip had a dog called Biscuit. Biscuit ran into the trees the first night. Pip still leaves a bowl out on the porch.",
+  cormac:"Cormac ran a pub in Galway and came over for his brother's wedding. He's poured a drink for the empty stool at the end of the bar every night since.",
+  nessa:"Nessa got into Trinity. She keeps the acceptance letter folded in the ledger, and reads it when nobody's looking.",
+};
+// the side quests
+const QUESTS={
+  collar:{who:'pip', title:"Biscuit's collar", ask:["Biscuit ran into the woods the first night. East, past the fence. If you find him... if you find anything of his. Please."],
+    hint:'Pip lost his dog Biscuit in the woods east of the farm. Find anything of his.', done:()=>S.questItems.collar,
+    turn:["That's his. That's Biscuit's.","Mom! Mom, they found his collar!"], reward:()=>{ const r=npcs.find(a=>a.def.id==='ruth'); if(r&&!r.dead) showSay('Ruth','Abel\'s old work boots. They\'re too good to sit in a closet. Take them.'); giveGear('boots'); }},
+  emptyStone:{who:'dale', title:'A stone for the empty house', ask:["The empty house across from the Lantern lost its stone a while back. If somebody new comes in at dusk, they'll run for the nearest door. Hang one there. The chapel keeps a spare."],
+    hint:'Dale wants a talisman hung in the empty house. There is a spare at the chapel.', done:()=>B.emptyHouse.talisman,
+    turn:["Saw it from the road. Good. Somebody might live because of that."], reward:()=>giveGear('policeLight')},
+  pantry:{who:'marisol', title:'Fill the pantry', ask:["Everyone eats from that pantry. Bring in twelve meals' worth, from the farm, the store, wherever, and I'll sleep easier."],
+    hint:"Marisol wants twelve meals' worth of food brought to the pantry at the diner.", done:()=>(S.farm.donated||0)>=12, progress:()=>`${Math.min(12,S.farm.donated||0)}/12`,
+    turn:["Twelve. I counted twice. Here. I knitted it for Dale and he never wears it."], reward:()=>giveGear('woolHat')},
+  eggs:{who:'ruth', title:'Eight eggs', ask:["I want to bake for the whole town on Sunday, whichever day Sunday is. Bring me eight eggs."],
+    hint:'Ruth wants eight eggs. The hens lay in the morning if they were fed the day before.', done:()=>(S.food.egg||0)>=8, progress:()=>`${Math.min(8,S.food.egg||0)}/8`, take:()=>{ S.food.egg-=8; },
+    turn:["Eight. Lovely. Abel, give them your spare gloves. No, the good ones."], reward:()=>giveGear('gloves')},
+  generator:{who:'nessa', title:"The Lantern's generator", ask:["There's an old generator in our storeroom. If it ran, the Lantern would keep its lights when the town goes dark. It needs a spark plug, there's one at the gas station, and a can of fuel. Abel keeps fuel in the barn."],
+    hint:"Nessa wants the generator in the Lantern's storeroom fixed: a spark plug from the gas station and a can of fuel from the barn.", done:()=>S.barGen,
+    turn:["Listen to that. It's running. Dad's going to cry. Here, you need this more than I do."], reward:()=>giveGear('satchel')},
+  medkits:{who:'vance', title:'Medical supplies', ask:["I'm down to thread and whiskey. There used to be first-aid kits: one in the sheriff's office, one at the chapel, one in the empty house. Bring me all three."],
+    hint:"Dr. Vance wants three first-aid kits: one in the sheriff's office, one at the chapel, one in the empty house.", done:()=>(S.questItems.medkits||0)>=3, progress:()=>`${S.questItems.medkits||0}/3`,
+    turn:["All three. You've no idea. Take this coat, it was my husband's. Dark wool. They see you later in it, I swear they do."], reward:()=>giveGear('darkCoat')},
+};
+const questFor=a=>Object.entries(QUESTS).find(([k,q])=>q.who===a.def.id);
+function questOptions(a,o){ const qe=questFor(a); if(!qe) return; const [k,q]=qe, st=S.quests[k];
+  if(!st && trustOf(a)>=20) o.push({label:'Ask if there\'s anything you can do', fresh:true, run:()=>{ S.quests[k]='active'; setTimeout(()=>showMsg(`<span style="color:var(--warn)">New task: ${q.title}.</span> It's in your journal.`,4),400); return q.ask; }});
+  else if(st==='active') o.push({label:`About "${q.title}"`, fresh:q.done(), run:()=>{
+    if(!q.done()) return [q.progress?`Still need it. ${q.progress()}.`:'Any luck?'];
+    if(q.take) q.take(); S.quests[k]='done'; addTrust(a,30); talk.after=q.reward; return q.turn; }}); }
+function giftOption(a,o){ if(!foodCount()) return; o.push({label:'Give them something to eat', run:()=>{ const fav=FAVORITE[a.def.id], k=(S.food[fav]?fav:EAT_ORDER.find(k=>S.food[k]>0)); S.food[k]--;
+  const loved=k===fav; addTrust(a,loved?18:10); return [loved?pick(['Oh. Oh, that\'s exactly what I wanted. How did you know?','You remembered. Nobody remembers.']):pick(['That\'s kind. Thank you.','You didn\'t have to do that.','I won\'t say no.'])]; }}); }
+// searching drawers, cupboards and wardrobes, once a day each
+const SEARCH_LOOT=[['battery',3],['can',3],['bread',1],['flare',1],['canteenWater',1]];
+function searchSpot(b,u,v,what){ const p=Luv(b,u,v), id=`${b.id||'b'}:${u.toFixed(1)}:${v.toFixed(1)}`;
+  addInteract({x:p.x,y:0.9,z:p.z,r:2.2,label:()=>S.searched[id]===S.day?`The ${what} (searched today)`:`Search the ${what}`,act:()=>{
+    if(S.searched[id]===S.day){ showMsg('Nothing new since this morning.',2); return; } S.searched[id]=S.day; addXP('scavenging',2);
+    const l=skillLv('scavenging'), finds=[]; const roll=()=>{ let t=SEARCH_LOOT.reduce((n,x)=>n+x[1],0), r=Math.random()*t; for(const [k,w] of SEARCH_LOOT){ if((r-=w)<0) return k; } };
+    if(Math.random()<scavChance(l)) finds.push(roll()); if(l>=3 && Math.random()<0.3) finds.push(roll());
+    if(!finds.length){ sfx.click(); showMsg(pick(['Old receipts, a dead moth, a button.','Nothing you can use.','Clothes that belonged to someone. You put them back.','Empty.']),2.5); return; }
+    const txt=finds.map(k=>{ if(k==='battery'){ S.batteries++; return 'a battery'; } if(k==='can'){ addFood('can'); return 'a can of food'; } if(k==='bread'){ addFood('bread'); return 'a heel of bread, still good'; } if(k==='flare'){ S.flares++; return 'a road flare'; } if(S.hasCanteen){ S.canteen=canteenMax(); return 'a jug of water (you fill your canteen)'; } S.thirst=clamp(S.thirst+0.3,0,1); return 'a jug of water (you drink it)'; });
+    sfx.pick(); showMsg(`You find ${txt.join(' and ')}.`,3); }}); }
+// the character sheet
+function renderSheet(){
+  const bar=v=>`<span class="sbar"><i style="width:${Math.round(v*100)}%"></i></span>`;
+  let h=`<h3>You</h3><p style="margin:0" class="small">Day ${S.day} in Harrow's End. ${S.deaths?`They have caught you ${S.deaths===1?'once':S.deaths+' times'}.`:'They have never caught you.'}</p>`;
+  h+=`<h4>Condition</h4><div class="sgrid"><span>Hunger</span>${bar(S.hunger)}<span>${needLabel(S.hunger,'h')}</span><span>Thirst</span>${bar(S.thirst)}<span>${needLabel(S.thirst,'t')}</span><span>Rest</span>${bar(1-S.fatigue)}<span>${restLabel()}${S.insomnia>=0.25?', insomnia':''}</span><span>Stamina</span>${bar(S.stamina)}<span>${S.sore?'sore':''}</span></div>`;
+  h+=`<h4>Skills</h4><div class="sgrid">`; for(const [k,sk] of Object.entries(SKILLS)){ const l=skillLv(k), x=S.skills[k]||0, nx=SKILL_XP[Math.min(5,l+1)], px=SKILL_XP[l];
+    h+=`<span>${sk.name} ${l}</span>${bar(l>=5?1:(x-px)/(nx-px))}<span class="small">${l?sk.perk(l):sk.how}</span>`; } h+='</div>';
+  h+=`<h4>Wearing and carrying</h4><div class="sgrid">`; for(const [slot,label] of SLOTS){ const g=GEAR[S.gear[slot]]; h+=`<span>${label}</span><span>${g?g.name:'<span class="small">nothing special</span>'}</span><span class="small">${g?g.fx:''}</span>`; } h+='</div>';
+  const met=npcs.filter(a=>a.met); if(met.length){ h+=`<h4>People</h4><div class="sgrid">`; for(const a of met){ const t=trustOf(a); h+=`<span>${a.def.name}</span>${a.dead?'<span class="small">dead</span>':bar(t/100)}<span class="small">${a.dead?'':tierOf(t)}</span>`; } h+='</div>';
+    const close=met.filter(a=>trustOf(a)>=80||a.dead&&S.trust[a.def.id]>=80); for(const a of close) h+=`<p class="heard"><b>${a.def.name}</b><br>${BIO[a.def.id]}</p>`; }
+  $('sheetBody').innerHTML=h;
+}
+
+// things people have asked you to find
+{ const x=112, z=26, g=new THREE.Group(); g.position.set(x,0.03,z); scene.add(g); const c=new THREE.Mesh(new THREE.TorusGeometry(0.12,0.025,6,16),lam(0x8a2a1a)); c.rotation.x=Math.PI/2; g.add(c); const tag=new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.035,0.01,10),MF.brass); tag.position.set(0.12,0.01,0); g.add(tag); PICKUPS.push(g);
+  addInteract({x,y:0.2,z,r:2.2,enabled:()=>g.visible,label:()=>'A dog collar in the leaves',act:()=>{ g.visible=false; S.questItems.collar=true; addXP('scavenging',5); sfx.pick(); showMsg('A small red collar with a brass tag. <i>BISCUIT</i>. The leather is chewed through.',5); }}); }
+{ const p=Luv(B.gasBooth,0.7,2.6), g=new THREE.Group(); g.position.set(p.x,1.05,p.z); scene.add(g); box(0.14,0.03,0.08,lam(0xc8b890),0,0.015,0,g); const pl=new THREE.Mesh(new THREE.CylinderGeometry(0.012,0.012,0.08,8),MF.chrome); pl.rotation.z=Math.PI/2; pl.position.y=0.04; g.add(pl); PICKUPS.push(g);
+  addInteract({x:p.x,y:1.1,z:p.z,r:2.2,enabled:()=>g.visible,label:()=>'Take the spark plug',act:()=>{ g.visible=false; S.questItems.plug=true; addXP('scavenging',2); sfx.pick(); showMsg('A boxed spark plug, never used.',3); }}); }
+{ const p=Luv(B.barn,3.6,2.0), g=new THREE.Group(); g.position.set(p.x,0,p.z); scene.add(g); box(0.3,0.4,0.2,lam(0xa02018),0,0.2,0,g); box(0.06,0.08,0.06,MF.black,0.08,0.44,0,g); box(0.2,0.04,0.04,MF.black,-0.02,0.44,0,g); PICKUPS.push(g);
+  addInteract({x:p.x,y:0.4,z:p.z,r:2.2,enabled:()=>g.visible,label:()=>'Take the fuel can',act:()=>{ g.visible=false; S.questItems.fuel=true; addXP('scavenging',2); sfx.pick(); showMsg('A red can of fuel, about half full. It sloshes.',3); }}); }
+{ const b=B.bar, p=Luv(b,4.7,11.0); box(0.9,0.55,0.6,lam(0x3a5a3a),p.x,0.35,p.z); box(0.95,0.08,0.65,MF.black,p.x,0.04,p.z); const fw=new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.2,0.06,16),MF.steel); fw.rotation.z=Math.PI/2; fw.position.set(p.x+0.48,0.45,p.z); scene.add(fw); box(0.06,0.5,0.06,MF.steel,p.x-0.3,0.85,p.z-0.2); addCircle(p.x,p.z,0.5);
+  addInteract({x:p.x,y:0.6,z:p.z,r:2.4,label:()=>S.barGen?'The generator, running':S.questItems.plug&&S.questItems.fuel?'Fix the generator':'An old generator',act:()=>{
+    if(S.barGen){ showMsg('It chugs away. The Lantern keeps its lights when the town goes dark.',3); return; }
+    if(!(S.questItems.plug&&S.questItems.fuel)){ showMsg(`It's dead. ${S.questItems.plug?'':'It needs a spark plug. '}${S.questItems.fuel?'':'It needs fuel.'}`,3.5); return; }
+    S.barGen=true; addXP('scavenging',4); sfx.crank(); setTimeout(()=>sfx.thud(),400); showMsg('You thread the plug, pour the fuel and pull the cord. Three tries. On the fourth it catches and settles into a steady chug.',5); }}); }
+for(const [id,u,v,y] of [['station',-4.4,1.0,1.45],['chapel',2.4,-2.0,0.05],['emptyHouse',-1.5,3.6,0.79]]){ const b=B[id], vv=v<0?b.D+v:v, p=Luv(b,u,vv), g=new THREE.Group(); g.position.set(p.x,y,p.z); scene.add(g);
+  box(0.34,0.16,0.22,lam(0xd8d4c8),0,0.08,0,g); box(0.1,0.03,0.005,lam(0xb01818),0,0.09,0.112,g); box(0.03,0.1,0.005,lam(0xb01818),0,0.09,0.112,g); box(0.12,0.03,0.03,MF.black,0,0.17,0,g); PICKUPS.push(g);
+  addInteract({x:p.x,y:y+0.1,z:p.z,r:2.2,enabled:()=>g.visible,label:()=>'Take the first-aid kit',act:()=>{ g.visible=false; S.questItems.medkits=(S.questItems.medkits||0)+1; addXP('scavenging',3); sfx.pick(); showMsg(`A tin first-aid kit. ${S.quests.medkits==='active'?`${S.questItems.medkits} of 3 for Dr. Vance.`:'Someone might need this.'}`,3); }}); }
 
 // ---------- creatures ----------
 const creatures=[];
@@ -1723,7 +1842,7 @@ function dropThings(a){
   const x=a.pos.x, z=a.pos.z, keys=a.def.topics.map(t=>t.learn).filter(Boolean);
   const mk=new THREE.Group(); box(0.5,0.08,0.35,lam(0x5a4632),0,0.04,0,mk); box(0.3,0.02,0.22,lam(0xd8d0b8),0.05,0.09,0,mk); mk.position.set(x,0,z); mk.rotation.y=Math.random()*6; scene.add(mk);
   addInteract({x,y:0.4,z,r:2.2,enabled:()=>!a.thingsTaken,label:()=>`${nm}'s things`,
-    act:()=>{ a.thingsTaken=true; scene.remove(mk); const fresh=keys.filter(k=>!S.know[k]);
+    act:()=>{ a.thingsTaken=true; scene.remove(mk); addXP('scavenging',4); const fresh=keys.filter(k=>!S.know[k]);
       showMsg(fresh.length?`A coat, a shoe, a folded page in ${nm}'s handwriting. Whatever they meant to tell you, it's written here.`:`A coat and a shoe. That's all that's left of ${nm}.`,6);
       for(const k of fresh) learn(k); }});
 }
@@ -1762,7 +1881,7 @@ function updateCreatures(dt,pb,safe,extraC){
     const cb=buildingAt(c.pos.x,c.pos.z); if(cb && cb.talisman) expelFrom(cb);
     const K=c.K||{};
     if(c.leader && (!creatures.includes(c.leader) || c.leader.state==='leave')) c.leader=null;
-    const detect=(S.flashlight?42:26)+(S.sprinting?12:0);
+    const detect=((S.flashlight?42:26)+(S.sprinting?12:0))*(1-0.05*skillLv('nerve'))*(wearing('darkCoat')?0.85:1);
     if(c.prey && c.state!=='feed' && !npcExposed(c.prey)){ c.prey=null; if(c.state==='hunt') c.state='wander'; }
     if(!c.prey && (c.state==='wander'||c.state==='lurk') && !c.leader){ c.preyT=(c.preyT||0)-dt; if(c.preyT<=0){ c.preyT=1; c.prey=findPrey(c); if(c.prey) c.state='hunt'; } }
     if(c.kindId && !S.seen[c.kindId] && d<20 && !S.sleep){ S.seen[c.kindId]=true; sfx.sightSting(); showMsg(`<span style="color:#e2574c">${K.title}.</span> ${K.desc}`,8); }
@@ -1793,7 +1912,7 @@ function updateCreatures(dt,pb,safe,extraC){
       if(d<1.05 && !safe){ startGrab(c); return {nearest,nearestChase}; }
     } else if(c.state==='feed'){
       const v=c.prey; if(!v||v.dead){ c.state='wander'; c.prey=null; }
-      else if(dist(c.pos,v.pos)>1.7){ v.seized=false; v.seizeT=0; v.g.rotation.x=0; c.state='hunt'; c.g.rotation.x=0; // driven off, by a flare
+      else if(dist(c.pos,v.pos)>1.7){ v.seized=false; v.seizeT=0; v.g.rotation.x=0; c.state='hunt'; c.g.rotation.x=0; addTrust(v,35); // driven off, by a flare
         if(dist(v.pos,S.pos)<30){ const nm=shortName(v); showSay(nm,'Go! Go, go!'); } }
       else { c.g.rotation.y=Math.atan2(v.pos.x-c.pos.x,v.pos.z-c.pos.z); c.g.rotation.x=0.15; c.armL.rotation.x=-1.4; c.armR.rotation.x=-1.4; c.armL.rotation.z=-0.35; c.armR.rotation.z=0.35; c.elL.rotation.x=c.elR.rotation.x=-0.4;
         c.head.rotation.x=0.25; if(c.mouth) c.mouth.scale.y=lerp(c.mouth.scale.y,0.06,dt*4);
@@ -2120,6 +2239,7 @@ function updateNPCs(dt,extraN,outsideAtDusk){
 let talk=null;
 function startTalk(a){
   const d=a.def; let lines;
+  if(S.trust[d.id]==null) S.trust[d.id]=10; if(S.trustDay[d.id]!==S.day){ S.trustDay[d.id]=S.day; addTrust(a,4,true); }
   if(!a.met){ a.met=true; lines=d.intro.slice(); }
   else if(S.hour>=17.5 && S.hour<20 && !buildingAt(S.pos.x,S.pos.z)) lines=[pick(DUSK_BARKS)];
   else if(refugeFor(a)!==d.home && a.refugeDay!==S.day){ a.refugeDay=S.day; const r=B[refugeFor(a)]; lines=[`Somebody took the stone off our wall. We're sleeping at the ${r.name.replace(/^The /,'')} until it's back.`]; }
@@ -2139,6 +2259,7 @@ function talkOptions(a){
   o.push({label:'Ask about the things that come at night', fresh:!a.askedThings, run:()=>{ if(!a.askedThings){ a.askedThings=true; S.heard.push({who:d.name,text:d.things.join(' ')}); return d.things; } return [pick(d.things)]; }});
   o.push({label:'Ask about the others in town', run:()=>[d.others[a.otherI++%d.others.length]]});
   if(favorAvailable(a)) o.push({label:d.favor.label, fresh:true, run:()=>{ a.favorDone=true; a.favorDay=S.day; const L=typeof d.favor.lines==='function'?d.favor.lines():d.favor.lines; talk.after=d.favor.give||null; return L; }});
+  questOptions(a,o); giftOption(a,o);
   o.push({label:'Just talk', run:()=>[pick(isNight()&&d.night?d.night:d.small)]});
   o.push({label:'Goodbye', run:null});
   return o;
@@ -2313,7 +2434,7 @@ let msgT=0, subT=0;
 function showMsg(t,dur=5){ $('msg').innerHTML=t; $('msg').style.opacity=1; msgT=dur; }
 function showSub(t){ $('sub').className=''; $('sub').textContent='“'+t+'”'; $('sub').style.opacity=1; subT=4.5; }
 function openNote(title,text,key){ S.ui='note'; $('noteBody').innerHTML=`<h3>${title}</h3><div>${text}</div>`; $('note').hidden=false; if(key) S.notesRead[key]={title,text}; sfx.pick(); }
-function closeUI(){ if(talk) endTalk(); S.ui=null; $('note').hidden=true; $('journal').hidden=true; $('mapWrap').hidden=true; $('tuner').hidden=true; if(A.ctx){ A.stG.gain.value=0; A.voG.gain.value=0; } }
+function closeUI(){ if(talk) endTalk(); S.ui=null; $('note').hidden=true; $('journal').hidden=true; $('sheet').hidden=true; $('mapWrap').hidden=true; $('tuner').hidden=true; if(A.ctx){ A.stG.gain.value=0; A.voG.gain.value=0; } }
 function grantRelic(id,text){ S.relics.push(id); sfx.musicBox();
   showMsg(text+` <br><span style="color:var(--warn)">${RELIC_NAMES[id]}. ${has('waystone')?'Take it to the waystone.':'It hums faintly, like it wants to be somewhere else.'}</span>`,8); }
 function openTuner(){ S.ui='tuner'; $('tuner').hidden=false; S.tunedT=0; renderTuner(); }
@@ -2342,6 +2463,7 @@ function renderJournal(){
   if(seen.length){ h+='<h4>Things that come at night</h4>'; for(const k of seen) h+=`<p class="heard"><b>${KINDS[k].title}</b><br>${KINDS[k].desc}</p>`; }
   if(S.heard.length){ h+='<h4>What people told you</h4>'; for(const n of S.heard) h+=`<p class="heard"><b>${n.who}</b><br>${n.text}</p>`; }
   const notes=Object.values(S.notesRead); if(notes.length){ h+='<h4>Notes you have read</h4>'; for(const n of notes) h+=`<p class="heard"><b>${n.title}</b><br>${n.text}</p>`; }
+  { const qs=Object.entries(QUESTS).filter(([k])=>S.quests[k]); if(qs.length){ h+='<h4>Tasks</h4><ul>'; for(const [k,q] of qs) h+=item(S.quests[k]==='done',q.title,q.hint+(q.progress&&S.quests[k]==='active'?` (${q.progress()})`:'')); h+='</ul>'; } }
   { const F=S.farm, mouths=npcs.filter(a=>!a.dead).length, hens=F.hens.filter(x=>x).length, plots=F.plots, grow=plots.filter(p=>p.st>=1&&p.st<=3).length, ripe=plots.filter(p=>p.st===4).length;
     h+=`<h4>Food and water</h4><ul>`;
     h+=item(false,'The pantry',`At the diner. About ${Math.floor(F.store/Math.max(1,mouths))} day${Math.floor(F.store/Math.max(1,mouths))===1?'':'s'} of food for the ${mouths} people left in town.${F.townHunger?' The town is going hungry.':''} Bring in what you grow and gather.`);
@@ -2407,6 +2529,7 @@ addEventListener('keydown',e=>{
     S.flashlight=!S.flashlight; sfx.click(); }
   if(e.code==='KeyR' && S.hasLight){ if(S.batteries>0 && S.battery<0.97){ S.batteries--; S.battery=1; sfx.click(); setTimeout(()=>sfx.click(),180); showMsg('Fresh batteries.',2); } else if(!S.batteries) showMsg('No spare batteries.',2); }
   if(e.code==='KeyM'){ if(!S.hasMap){ showMsg(has('hal')?"You don't have a map. Maybe Hal left something in his house.":"You don't have a map."); return; } if(S.ui==='map') closeUI(); else { closeUI(); S.ui='map'; drawMap(); $('mapWrap').hidden=false; } }
+  if(e.code==='KeyC'){ if(S.ui==='sheet') closeUI(); else { closeUI(); S.ui='sheet'; renderSheet(); $('sheet').hidden=false; } }
   if(e.code==='KeyJ'||e.code==='Tab'){ if(S.ui==='journal') closeUI(); else { closeUI(); S.ui='journal'; renderJournal(); $('journal').hidden=false; } }
 });
 addEventListener('keyup',e=>{ keys[e.code]=false; });
@@ -2455,7 +2578,7 @@ function updateLighting(){
   poolMat.opacity=(1-f)*0.55*(S.power?1:0); M.lampshade.color.setHex(S.power?0xffcf8a:0x3a3026);
   const nightF=1-f;
   M.bulb.color.setHex(nightF>0.5&&S.power?0xffd9a0:0x555555);
-  let fi=0; if(S.flashlight){ fi=2.0; if(S.battery<0.15) fi=Math.random()<0.12?0.15:0.5+1.5*S.battery/0.15; }
+  flash.angle=wearing('policeLight')?0.52:0.42; let fi=0; if(S.flashlight){ fi=wearing('policeLight')?2.6:2.0; if(S.battery<0.15) fi=Math.random()<0.12?0.15:0.5+1.5*S.battery/0.15; }
   flash.intensity=fi;
   towerLight.visible=Math.sin(S.time*3)>0;
   if(headlight) headlight.visible=Math.sin(S.time*7)+Math.sin(S.time*2.3)>-0.4;
@@ -2644,7 +2767,8 @@ function update(dt){
   S.sprinting=!!(moving && (keys.ShiftLeft||keys.ShiftRight) && !S.tired && iz>=0);
   // lack of sleep: less stamina, slower to recover, faster to drain
   const worn=clamp((S.fatigue-0.5)/0.5,0,1)+S.insomnia*0.3, stMax=(S.sore?0.8:1)*(1-clamp(worn,0,1)*0.5)*needsFactor();
-  S.stamina=clamp(S.stamina+(S.sprinting?-dt/(S.coffee?9:6)*(1+worn*0.8):dt/(S.fed?5:9)*(1-clamp(worn,0,1)*0.55)),0,stMax);
+  const el=skillLv('endurance'), drainK=(1-0.06*el)*(wearing('boots')?0.9:1), regenK=(1+0.08*el)*(wearing('boots')?1.25:1); if(S.sprinting) addXP('endurance',dt*0.25);
+  S.stamina=clamp(S.stamina+(S.sprinting?-dt/(S.coffee?9:6)*(1+worn*0.8)*drainK:dt/(S.fed?5:9)*(1-clamp(worn,0,1)*0.55)*regenK),0,stMax);
   const speed=(S.sprinting?6.4:(S.tired?2.6:WALK))*(S.weak?0.82:1);
   if(moving){
     const fx=-Math.sin(S.yaw), fz=-Math.cos(S.yaw), rx=Math.cos(S.yaw), rz=-Math.sin(S.yaw);
@@ -2653,7 +2777,7 @@ function update(dt){
     S.bob+=dt*speed*1.75; if(Math.floor(S.bob/Math.PI)!==S.lastStep){ S.lastStep=Math.floor(S.bob/Math.PI); sfx.step(pb?'wood':Math.abs(S.pos.x)<4?'road':'grass'); }
   }
   // flashlight batteries
-  if(S.flashlight){ S.battery-=dt/450; if(S.battery<=0){ S.battery=0; S.flashlight=false; sfx.click(); showMsg(S.batteries?'The flashlight dies. Press R to put in fresh batteries.':'The flashlight dies. You have no spare batteries.'); } }
+  if(S.flashlight){ S.battery-=dt/(450*(wearing('policeLight')?1.6:1)); if(S.battery<=0){ S.battery=0; S.flashlight=false; sfx.click(); showMsg(S.batteries?'The flashlight dies. Press R to put in fresh batteries.':'The flashlight dies. You have no spare batteries.'); } }
   if(Math.abs(S.pos.x)>WORLD||Math.abs(S.pos.z)>WORLD){
     const onRoad=Math.abs(S.pos.x)<14;
     if(S.exitOpen && isDaylight() && onRoad && S.pos.z<-WORLD){ win(); return; }
@@ -2669,7 +2793,7 @@ function update(dt){
   for(const k of ['bus','stones','radio','well']) if(!S.visited[k] && dist(LOC[k],S.pos)<24){ S.visited[k]=true; showMsg(VISIT_TEXT[k],6); learn(k); }
   if(!S.visited.halHouse && pb===B.halHouse){ S.visited.halHouse=true; showMsg(has('hal')?"Hal's house. The door was standing open. Papers are pinned all over the walls.":"The door was standing open. Nobody has lived here for a while. Papers are pinned all over the walls."); }
 
-  if(pb){ roomLight.position.set(pb.x,pb.h-0.5,pb.z); roomLight.intensity=(pb.talisman?1.25:(Math.random()<0.06?0.08:0.6))*(S.power?1:0.1); } else roomLight.intensity=0;
+  if(pb){ roomLight.position.set(pb.x,pb.h-0.5,pb.z); roomLight.intensity=(pb.talisman?1.25:(Math.random()<0.06?0.08:0.6))*(S.power||(pb===B.bar&&S.barGen)?1:0.1); } else roomLight.intensity=0;
 
   const it=S.sleep?null:findInteract(); currentInteract=it;
   let holding=false;
@@ -2691,7 +2815,7 @@ function update(dt){
   updateNPCs(dt,closedDoors,!pb && S.hour>=17.5 && S.hour<20 && !S.sleep);
   let nearest=1e9, nearestChase=1e9;
   if(creatures.length){ const extraC=closedDoors.concat(buildings.filter(b=>b.talisman).map(b=>b.doorBox)); const r=updateCreatures(dt,pb,safe,extraC); if(S.dead) return; nearest=r.nearest; nearestChase=r.nearestChase; }
-  lastChase=nearestChase;
+  lastChase=nearestChase; if(nearest<22 && !S.dead) addXP('nerve',dt*0.35);
   updateMind(dt,pb,safe); if(S.dead) return;
   updateNeeds(dt,pb); if(S.dead) return; updateFarm(dt);
   if(A.ctx){ const wv=nearest<28?(1-nearest/28)*0.18:0; if(A.whG.gain.value<0.3) A.whG.gain.value=lerp(A.whG.gain.value,wv,dt*2); }
@@ -2741,7 +2865,7 @@ function updateHUD(pb,safe,it,waiting){
   { const hl=needLabel(S.hunger,'h'), tl=needLabel(S.thirst,'t'), bad=v=>v<0.3?'low':'';
     inv+=`<div class="row"><span class="k">Hunger</span><span class="${bad(S.hunger)}">${hl}</span><span class="k" style="min-width:0">Thirst</span><span class="${bad(S.thirst)}">${tl}</span></div>`;
     const fc=EAT_ORDER.filter(k=>S.food[k]).map(k=>`${S.food[k]} ${S.food[k]===1?FOOD[k].name:FOOD[k].pl}`); if(fc.length) inv+=`<div class="row"><span class="k">Food</span><span>${fc.join(', ')}</span><span style="color:var(--dim)">[Q]</span></div>`;
-    const tools=[S.hasCanteen?`canteen ${S.canteen}/3 [B]`:'',S.hasCan?`watering can ${S.can}/5`:'',S.seeds?`${S.seeds} seeds`:''].filter(Boolean); if(tools.length) inv+=`<div class="row"><span class="k">Carrying</span><span style="color:var(--dim)">${tools.join(' · ')}</span></div>`;
+    const tools=[S.hasCanteen?`canteen ${S.canteen}/${canteenMax()} [B]`:'',S.hasCan?`watering can ${S.can}/5`:'',S.seeds?`${S.seeds} seeds`:''].filter(Boolean); if(tools.length) inv+=`<div class="row"><span class="k">Carrying</span><span style="color:var(--dim)">${tools.join(' · ')}</span></div>`;
     const town=[!S.power?'<span class="low">power out</span>':'',!S.water&&S.knewWaterOut?'<span class="low">taps dry</span>':''].filter(Boolean); if(town.length) inv+=`<div class="row"><span class="k">Town</span><span>${town.join(' · ')}</span></div>`; }
   if(S.flares) inv+=`<div class="row"><span class="k">Flares</span><span>${S.flares}</span><span style="color:var(--dim)">[G]</span></div>`;
   if(S.hasLight){ const pct=Math.round(S.battery*100); inv+=`<div class="row"><span class="k">Light</span><span class="${pct<20?'low':''}">${S.flashlight?'on':'off'} · ${pct}%</span><span style="color:var(--dim)">${S.batteries} spare · [F] [R]</span></div>`; }
@@ -2762,7 +2886,7 @@ function frame(now){
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-if(location.hash==='#debug') window.__he={S,Luv,respawn,plotVis,dailyTick,farmHours,collapse,plotAct,eatSomething,farmVis,ending,LEAVE,griefFor,SET,applySettings,GRASS,sun,flash,snapshot,applySave,writeSave,readSave,canSave,PICKUPS,tokens,startGrab,seizeNPC,talkPose,get talk(){return talk;},startTalk,makeCreature,KINDS,idlePose,dropFlare,flares,trunkItems,renderer,scene,camera,creatures,startSleep,wakeUp,disturb,delirium,hallucinate,killNPC,pickLate,buildings,keys,npcs,doors,B,learn,step:(n)=>{ for(let i=0;i<n && !S.dead && !S.won;i++) update(0.05); }};
+if(location.hash==='#debug') window.__he={S,Luv,addXP,addTrust,skillLv,giveGear,QUESTS,renderSheet,respawn,plotVis,dailyTick,farmHours,collapse,plotAct,eatSomething,farmVis,ending,LEAVE,griefFor,SET,applySettings,GRASS,sun,flash,snapshot,applySave,writeSave,readSave,canSave,PICKUPS,tokens,startGrab,seizeNPC,talkPose,get talk(){return talk;},startTalk,makeCreature,KINDS,idlePose,dropFlare,flares,trunkItems,renderer,scene,camera,creatures,startSleep,wakeUp,disturb,delirium,hallucinate,killNPC,pickLate,buildings,keys,npcs,doors,B,learn,step:(n)=>{ for(let i=0;i<n && !S.dead && !S.won;i++) update(0.05); }};
 })();
 </script>
 </body>

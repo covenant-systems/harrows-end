@@ -28,7 +28,8 @@ Then go to http://localhost:8000.
 | F | Flashlight |
 | R | Swap in fresh batteries |
 | M | Map (if you can find one) |
-| J / Tab | Journal: leads, what people told you, notes |
+| J / Tab | Journal: leads, tasks, what people told you, notes |
+| C | Character sheet: condition, skills, gear, the people you know |
 | T | Hold to wait for dawn while protected |
 | Z | Sleep where you stand (floor or ground) |
 | G | Strike a road flare and drop it |
@@ -59,6 +60,34 @@ You wake up in your wrecked car on the road south of town at 2 p.m. Open the tru
 Press Esc to pause, then **Save game**. You can save any time in daylight, but after dark only behind a talisman. The game also saves itself at dawn and whenever you wake up from a proper sleep. Next time you open the page, **Continue** picks up from whichever save is newer; **New game** starts over at your car without deleting your save until you save over it.
 
 Saves live in your browser's local storage, so they stay on that browser and that device. Everything you've done is kept: where you are, the time, what you're carrying, what you've learned and who told you, the talismans you've moved, the doors you've left open, the relics, and who in town is still alive.
+
+## Skills, trust and gear
+
+Press **C** for your character sheet.
+
+**Skills** grow as you use them, up to level 5, and each level adds a perk:
+
+| Skill | Grows from | Perk |
+| --- | --- | --- |
+| Endurance | Running | Running tires you less and you recover faster |
+| Farming | Planting, watering, harvesting, the hens and the cow | Bigger harvests, extra eggs, more corn |
+| Scavenging | Picking things up, searching, looking in cars | Searches turn up more, sometimes two things |
+| Nerve | Being close to them and keeping your head | They notice you later, fewer hallucinations, noises wake you less |
+
+Dressers, wardrobes and cupboards can be **searched** once a day: batteries, cans, bread, water, now and then a flare.
+
+**Trust.** Everyone starts as a stranger. Talking each day, giving them something to eat (everyone has a favorite), doing the farm chores, filling the pantry and pulling them out of a creature's grip all raise it. At *Acquaintance* they'll ask you for help; at *Close* they tell you who they were before Harrow's End (it goes on your character sheet).
+
+**Tasks** (in your journal once someone asks) pay out in gear, one piece per slot:
+
+| Who | Task | Reward |
+| --- | --- | --- |
+| Pip | Find Biscuit's collar in the woods east of the farm | Tanner work boots: faster recovery, running tires you less |
+| Dale | Hang a talisman in the empty house | Police flashlight: brighter, wider, batteries last longer |
+| Marisol | Bring twelve meals' worth to the pantry | Wool hat: tiredness builds slower |
+| Ruth | Bring her eight eggs | Leather gloves: one more of everything you harvest |
+| Nessa | Fix the Lantern's generator (spark plug from the gas station, fuel from the barn) | Canvas satchel: canteen holds five. The Lantern keeps its lights in a power cut |
+| Dr. Vance | Find three first-aid kits (sheriff's office, chapel, empty house) | Dark wool coat: they notice you later |
 
 ## Food, water and the farm
 
@@ -120,7 +149,7 @@ The townsfolk aren't safe either. The things at night hunt anyone they find outs
 
 Talking to someone opens a menu: ask about getting out, about the things at night, about the other townsfolk, ask for a favor (coffee from Marisol makes running less tiring, bread from Ruth helps you get your breath back, Dale and Nessa hand over batteries, Eli shares a survival tip), or just chat. Options with something new to hear are marked. People talk with their hands and their heads, and their mouths move with a murmur of voice as they speak.
 
-The buildings have working doors, clear glass windows you can see through in both directions, porches, shutters, chimneys and furnished interiors split into rooms. The Boone house and the farmhouse have a living room with a kitchen and fireplace, and a bedroom behind. The sheriff's office has two fully enclosed barred cells. The diner has a kitchen behind the counter, the Lantern has a storeroom where the Reillys sleep, and the clinic has a waiting room and an exam room. There's also a general store, a gas station, a water tower, a payphone outside the diner, power lines down the main street and picket fences in front of the houses. Abandoned cars sit around town and along the road; every one of them has something inside worth a look. The barn, Hal Cobb's house, the chapel, the store, the gas station and the empty house have no talisman.
+The buildings have working doors, clear glass windows you can see through in both directions, porches with posts, railings and steps, shutters, chimneys and furnished interiors split into rooms, with wallpaper or panelling, ceiling lights, and furniture you can recognise: fridges, stoves, sinks with taps, stocked shelves. The Boone house and the farmhouse have a living room with a kitchen and fireplace, and a bedroom behind. The sheriff's office has two fully enclosed barred cells. The diner has a kitchen behind the counter, the Lantern has a storeroom where the Reillys sleep, and the clinic has a waiting room and an exam room. There's also a general store, a gas station, a water tower, a payphone outside the diner, power lines down the main street and picket fences in front of the houses. Abandoned cars sit around town and along the road; every one of them has something inside worth a look. The barn, Hal Cobb's house, the chapel, the store, the gas station and the empty house have no talisman.
 
 ## Sound
 
