@@ -198,7 +198,7 @@ html,body{height:100%;margin:0;background:var(--night);color:var(--ink);overflow
   <div class="inner"><h2>They found you.</h2><p id="deathTxt"></p></div>
 </div>
 <div id="win" class="screen" hidden>
-  <div class="inner"><h2>The road goes on.</h2><p id="winTxt"></p><button class="btn" id="againBtn">Play again</button></div>
+  <div class="inner"><h2 id="winTitle">The road goes on.</h2><div id="winTxt" style="display:grid;gap:12px"></div><button class="btn" id="againBtn">Play again</button></div>
 </div>
 
 <div id="note" class="paper" hidden><div id="noteBody"></div><div class="close">E or Esc to put it down</div></div>
@@ -949,7 +949,7 @@ const wayGems=[];
       learn('waystone');
       for(const r of S.relics){ wayGems[S.placed].material.color.setHex(0x9fe0cc); S.placed++; }
       S.relics=[]; sfx.ward();
-      if(S.placed>=4){ S.exitOpen=true; learn('exit'); sfx.bell(); showMsg('The fourth one settles into its hollow. The stone starts to hum, and far up the road the fog thins. Leave in daylight.',8); }
+      if(S.placed>=4){ S.exitOpen=true; learn('exit'); sfx.bell(); showMsg('The fourth one settles into its hollow. The stone starts to hum, and far up the road the fog thins. Leave in daylight. You could tell the others.',8); }
       else showMsg(`It fits the hollow exactly. ${S.placed} of 4 filled. The stone is warm.`);
     }});
 }
@@ -1605,7 +1605,7 @@ function idlePose(a,dt,creepy){ resetArmsZ(a); a.legL.rotation.x*=0.9; a.legR.ro
 const PLACES = {
   station:{b:'station'}, diner:{b:'diner'}, clinic:{b:'clinic'}, bar:{b:'bar'}, booneHouse:{b:'booneHouse'}, farmhouse:{b:'farmhouse'},
   patrol:{points:[{x:2.5,z:-62},{x:2.5,z:-30},{x:-2.5,z:-2},{x:2.5,z:24},{x:-2.5,z:68},{x:2.5,z:24},{x:-2.5,z:-2},{x:2.5,z:-30}]},
-  chapelYard:{x:-6.8,z:52,r:3}, field:{x:62,z:22,r:6}, yard:{x:52,z:4,r:3.5}
+  chapelYard:{x:-6.8,z:52,r:3}, field:{x:62,z:22,r:6}, yard:{x:52,z:4,r:3.5}, exitRoad:{x:1.5,z:-80,r:4}
 };
 const has = k => !!S.know[k];
 const DUSK_BARKS=["You need to get inside. Now.","It's getting dark. Go on, get in somewhere.","Sun's going. Don't be out here when it does.","Find a stone and stay behind it. Hurry."];
@@ -1721,6 +1721,39 @@ const PEOPLE = [
     small:["I was supposed to start university in September. Whichever September it is.","The Lantern's the warmest room in town. Come back before dark.","Dad pretends he's not scared. It's for me. I let him."],
     night:["Sit near the fire. Not near the door."] },
 ];
+// asked to leave once the road is open. ok() decides; yes/no are what they say.
+const LEAVE={
+  dale:{ok:()=>!['marisol','eli'].some(alive), yes:["There's nobody left for me to stay for. All right. I'll walk out with you."],
+        no:["I'm the sheriff. I go last, after everyone who wants to. Take my family.","If Marisol and Eli go, I'll sleep fine for the first time in years. Somebody has to keep the stones hung."]},
+  marisol:{ok:()=>true, yes:["Out? Out. Give me a minute to take off this apron. I'll be at the road."], no:[]},
+  eli:{ok:()=>true, yes:["For real? I'm going. I'm going right now. Well. In daylight. I'll be at the road."], no:[]},
+  vance:{ok:()=>npcs.filter(n=>!n.dead&&n.def.id!=='vance').length===0, yes:["Everyone else is gone. There's no one left here to stitch up. I'll come."],
+        no:["Someone has to be here when the next car comes off that road. Go. Write if the post reaches.","No. But thank you for asking. Nobody's asked me anything in a long time."]},
+  abel:{ok:()=>true, yes:["Ruth always said one day. Today's the day, then. We'll be by the road."], no:[]},
+  ruth:{ok:()=>true, yes:["I'll pack bread. You don't leave anywhere hungry. We'll be at the road by morning."], no:[]},
+  june:{ok:()=>true, yes:["Can I bring the bus? I can't bring the bus. Okay. I'm coming."], no:[]},
+  pip:{ok:()=>true, yes:["Are there dogs out there? I'm coming."], no:[]},
+  cormac:{ok:()=>true, yes:["Leave the Lantern? Ah, it'll keep. Somebody else'll pour. We're coming."], no:[]},
+  nessa:{ok:()=>true, yes:["September. Maybe it'll finally be September. I'll be there."], no:[]},
+};
+// what they say once someone they love is gone
+const GRIEF={
+  dale:{marisol:"I keep setting out two cups. I've stopped putting the second one away.",eli:"Eli would have been sixteen this year. Whatever this year is."},
+  marisol:{dale:"Dale used to walk the road every morning. I can't look at the road.",eli:"I keep hearing him on the stairs. It's never him."},
+  eli:{dale:"Mom won't say Dad's name. So I say it. Dale. Dale Boone. He was the sheriff.",marisol:"The diner's closed. I tried to make the coffee. It's terrible. She'd laugh."},
+  vance:{any:"I wrote it in the book. Name, date, cause. I always do. It doesn't help."},
+  abel:{ruth:"Ruth knew where everything was. I keep opening the wrong drawer.",june:"June's bed is still made. I can't bring myself to sit on it.",pip:"Pip. He was six and a half. He'd want you to say the half."},
+  ruth:{abel:"Abel would have been out in the corn by now. The corn doesn't know.",june:"I keep the light on in June's room.",pip:"Don't. Please don't say his name today."},
+  june:{abel:"Dad said the scarecrow would keep them off. It didn't.",ruth:"Mom's bread is all gone. I tried. It came out wrong.",pip:"Pip's still scared of the scarecrow, I bet. Wherever he is."},
+  pip:{abel:"Is Daddy coming back in the morning?",ruth:"I want Mom.",june:"June said she'd show me the bus."},
+  cormac:{nessa:"She kept the books. I can't read her handwriting without her."},
+  nessa:{cormac:"I opened the Lantern anyway. I don't know why. Nobody came."},
+};
+const alive=id=>{ const a=npcs.find(n=>n.def.id===id); return !!(a&&!a.dead); };
+function griefFor(a){ const g=GRIEF[a.def.id]; if(!g) return null; a.griefSeen=a.griefSeen||{};
+  for(const id in g){ if(id==='any') continue; if(!alive(id) && !a.griefSeen[id]){ a.griefSeen[id]=true; return g[id]; } }
+  if(g.any){ const d=npcs.find(n=>n.dead&&!a.griefSeen[n.def.id]); if(d){ a.griefSeen[d.def.id]=true; return g.any; } }
+  return null; }
 const npcs=[];
 function placePoint(place){
   const P=PLACES[place];
@@ -1733,7 +1766,9 @@ function placePoint(place){
   }
   return P.b ? {x:B[P.b].doorIn.x, z:B[P.b].doorIn.z} : p;
 }
-function desiredPlace(a){ const h=S.hour, off=a.def.offset, end=S.late===a?20.6:17.6+off; return (h>=7.4+off && h<end) ? a.def.work : a.def.home; }
+function desiredPlace(a){ const h=S.hour, off=a.def.offset, end=S.late===a?20.6:17.6+off;
+  if(a.leaving && h>=7 && h<18.5) return 'exitRoad'; // waiting by the road out, in daylight
+  return (h>=7.4+off && h<end) ? a.def.work : a.def.home; }
 // some evenings one of the grown-ups loses track of time
 function pickLate(){ S.late=null; if(S.day<2 || Math.random()>0.45) return;
   const c=npcs.filter(a=>!a.dead && a.def.work!==a.def.home && (a.def.look.scale||1)>0.8); if(c.length) S.late=pick(c); }
@@ -1787,7 +1822,7 @@ function startTalk(a){
   const d=a.def; let lines;
   if(!a.met){ a.met=true; lines=d.intro.slice(); }
   else if(S.hour>=17.5 && S.hour<20 && !buildingAt(S.pos.x,S.pos.z)) lines=[pick(DUSK_BARKS)];
-  else lines=[pick(isNight()&&d.night?d.night:d.hello)];
+  else { const gr=griefFor(a); lines=gr?[gr]:[pick(isNight()&&d.night?d.night:d.hello)]; }
   a.talking=true; talk={a,lines,i:0,mode:'lines',learnQ:[]}; S.ui='dialog';
   $('dlgName').textContent=d.name; $('dlgRole').textContent=d.role; renderTalk(); $('dialog').hidden=false; sfx.pick();
 }
@@ -1797,6 +1832,9 @@ function talkOptions(a){
   o.push({label:'Ask about getting out of here', fresh:!!(tp&&(!tp.learn||!has(tp.learn))), run:()=>{
     if(tp){ tp.done=true; if(tp.learn) talk.learnQ.push(tp.learn); S.heard.push({who:d.name,text:tp.lines.join(' ')}); return tp.lines; }
     return [pick(["I've told you everything I know about that. I wish it were more.","That's all I've got. Ask around. Somebody knows something.","I don't know any more than I've said. I'm sorry."])]; }});
+  if(S.exitOpen && !a.leaving && !a.refused) o.push({label:'Tell them the road out is open', fresh:true, run:()=>{ const L=LEAVE[d.id];
+    if(L.ok()){ a.leaving=true; return L.yes; } a.refused=true; return L.no; }});
+  if(a.leaving) o.push({label:'Ask if they\'re still coming', run:()=>["I'll be at the road in daylight. Don't leave without me."]});
   o.push({label:'Ask about the things that come at night', fresh:!a.askedThings, run:()=>{ if(!a.askedThings){ a.askedThings=true; S.heard.push({who:d.name,text:d.things.join(' ')}); return d.things; } return [pick(d.things)]; }});
   o.push({label:'Ask about the others in town', run:()=>[d.others[a.otherI++%d.others.length]]});
   if(favorAvailable(a)) o.push({label:d.favor.label, fresh:true, run:()=>{ a.favorDone=true; a.favorDay=S.day; const L=typeof d.favor.lines==='function'?d.favor.lines():d.favor.lines; talk.after=d.favor.give||null; return L; }});
@@ -2147,7 +2185,7 @@ function snapshot(){
     bld:buildings.map(b=>({tal:b.talisman, door:b.door.open})),
     pick:PICKUPS.map(g=>g.visible), trunk:trunkItems.map(g=>g.visible),
     tokens:tokens.map(t=>({x:t.x,z:t.z,got:t.got})), stones:stoneObjs.map(o=>o.lit),
-    npcs:npcs.map(a=>({id:a.def.id, dead:a.dead, met:a.met, favorDone:a.favorDone, favorDay:a.favorDay, askedThings:a.askedThings, otherI:a.otherI, thingsTaken:!!a.thingsTaken, deathPos:a.deathPos||null, topics:a.def.topics.map(t=>!!t.done)})) };
+    npcs:npcs.map(a=>({id:a.def.id, dead:a.dead, met:a.met, favorDone:a.favorDone, favorDay:a.favorDay, askedThings:a.askedThings, otherI:a.otherI, thingsTaken:!!a.thingsTaken, deathPos:a.deathPos||null, leaving:!!a.leaving, refused:!!a.refused, griefSeen:a.griefSeen||{}, topics:a.def.topics.map(t=>!!t.done)})) };
 }
 function canSave(){ if(!S.started||S.dead||S.grab||S.sleep||S.won) return "You can't save right now.";
   const b=buildingAt(S.pos.x,S.pos.z); if((isNight()||S.hour>=19.5) && !(b&&b.talisman)) return 'Not out here, not after dark. Get behind a talisman first.';
@@ -2166,7 +2204,7 @@ function applySave(d){
   stoneObjs.forEach((so,i)=>{ so.lit=!!d.stones[i]; so.mat.emissiveIntensity=so.lit?0.35:0; so.gl.material.emissiveIntensity=so.lit?0.9:0; });
   for(let i=0;i<Math.min(S.placed,wayGems.length);i++) wayGems[i].material.color.setHex(0x9fe0cc);
   for(const o of d.npcs){ const a=npcs.find(n=>n.def.id===o.id); if(!a) continue;
-    Object.assign(a,{met:o.met,favorDone:o.favorDone,favorDay:o.favorDay,askedThings:o.askedThings,otherI:o.otherI,thingsTaken:o.thingsTaken,place:null,goal:null,via:null,seized:false});
+    Object.assign(a,{leaving:!!o.leaving,refused:!!o.refused,griefSeen:o.griefSeen||{},met:o.met,favorDone:o.favorDone,favorDay:o.favorDay,askedThings:o.askedThings,otherI:o.otherI,thingsTaken:o.thingsTaken,place:null,goal:null,via:null,seized:false});
     a.def.topics.forEach((t,i)=>t.done=!!o.topics[i]);
     if(o.dead){ a.dead=true; scene.remove(a.g); if(o.deathPos){ a.pos.x=o.deathPos[0]; a.pos.z=o.deathPos[1]; if(!o.thingsTaken) dropThings(a); } continue; }
     const want=desiredPlace(a); const p=placePoint(want)||PLACES[want].points[0]; placeActor(a,p.x,p.z); }
@@ -2228,10 +2266,33 @@ function respawn(){
   S.dead=false; $('death').hidden=true; clearCreatures(); S.day++; S.hour=7; S.pos={x:-11,z:0}; S.yaw=-Math.PI/2; S.pitch=0; S.stamina=1; S.crank=0; S.fed=false; S.coffee=false; S.sleep=null; S.dosed=false; S.fatigue=Math.min(S.fatigue,0.45); $('sleep').style.opacity=0;
   showMsg(`Day ${S.day}. Your chest aches where their hands were.`+mourn()); pickLate();
 }
+const list=n=>n.length<2?n.join(''):n.slice(0,-1).join(', ')+' and '+n[n.length-1];
+function ending(){
+  const P=npcs, nm=a=>a.def.name.startsWith('Dr.')?'Dr. Vance':a.def.name.split(' ')[0];
+  const out=P.filter(a=>!a.dead&&a.leaving), stayed=P.filter(a=>!a.dead&&!a.leaving), dead=P.filter(a=>a.dead);
+  const paras=["The road keeps going. The trees thin out, and then there's a guardrail, and a mile marker, and the hum of a highway somewhere ahead."];
+  if(out.length===P.length) paras.push(`They all came. ${list(out.map(nm))}, strung out along the shoulder behind you, nobody saying much. Pip is asleep on Abel's shoulder before the first mile marker.`);
+  else if(out.length) paras.push(`${list(out.map(nm))} ${out.length===1?'walks':'walk'} out with you. Nobody looks back until the trees are gone, and then everybody does.`+(out.some(a=>a.def.id==='ruth')?' Ruth hands round the bread.':'')+(out.some(a=>a.def.id==='eli')&&!out.some(a=>a.def.id==='dale')?' Eli keeps checking over his shoulder for his father.':''));
+  else paras.push('You walk out alone. Whatever you could have said to them, you didn\'t.');
+  const st=[], untold=[], leaving=id=>out.some(a=>a.def.id===id);
+  for(const a of stayed){ const id=a.def.id;
+    if(id==='dale'&&a.refused) st.push(leaving('marisol')||leaving('eli')?'Dale stayed. He walked his family to the sign, touched his hat, and went back to keep the stones hung.':'Dale stayed, to keep the stones hung.');
+    else if(id==='vance'&&a.refused) st.push('Dr. Vance stayed, for whoever comes off the road next. She will have the kettle on.');
+    else if(a.refused) st.push(`${nm(a)} stayed.`);
+    else untold.push(nm(a)); }
+  if(untold.length) st.push(`${list(untold)} never heard the road was open. Nobody told ${untold.length===1?'them':'them'}. You think about that.`);
+  if(st.length) paras.push(st.join(' '));
+  if(dead.length) paras.push(dead.length===1?`And ${nm(dead[0])}, who didn't live to see the road open. You will think about them for a long time.`:`And ${list(dead.map(nm))}, who didn't live to see the road open. You will think about them for a long time.`);
+  // orphans and the lone survivors get their own line
+  if(['abel','ruth'].every(id=>!alive(id)) && ['june','pip'].some(alive)) paras.push(out.some(a=>a.def.id==='june'||a.def.id==='pip')?'June holds Pip\'s hand the whole way. She doesn\'t let go once.':'June and Pip are still back there, in the farmhouse, with the light on.');
+  paras.push(`You got out of Harrow's End in ${S.day} day${S.day===1?'':'s'}${S.deaths?`, and they caught you ${S.deaths===1?'once':S.deaths===2?'twice':S.deaths+' times'}`:' without them ever catching you'}. ${out.length+1} of the ${P.length+1} of you walked out.`);
+  const title=out.length===P.length?'Everyone came home.':!dead.length&&out.length?'The road goes on.':out.length===0&&dead.length>=P.length-1?'Only you.':dead.length>out.length?'Not everyone.':'The road goes on.';
+  return {title,paras};
+}
 function win(){
   S.won=true; closeUI(); sfx.bell();
   if(document.pointerLockElement) document.exitPointerLock();
-  $('winTxt').textContent=`The road keeps going. The trees thin out, and then there's a guardrail, and a mile marker, and the hum of a highway somewhere ahead. You think about the people still back there, behind their doors. You got out of Harrow's End in ${S.day} day${S.day===1?'':'s'}${S.deaths?`, and they caught you ${S.deaths} time${S.deaths===1?'':'s'}`:' without them ever catching you'}.`;
+  const E=ending(); $('winTitle').textContent=E.title; $('winTxt').innerHTML=E.paras.map(t=>`<p>${t}</p>`).join('');
   $('win').hidden=false; $('hud').hidden=true;
 }
 
@@ -2374,7 +2435,7 @@ function frame(now){
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-if(location.hash==='#debug') window.__he={S,Luv,SET,applySettings,GRASS,sun,flash,snapshot,applySave,writeSave,readSave,canSave,PICKUPS,tokens,startGrab,seizeNPC,talkPose,get talk(){return talk;},startTalk,makeCreature,KINDS,idlePose,dropFlare,flares,trunkItems,renderer,scene,camera,creatures,startSleep,wakeUp,disturb,delirium,hallucinate,killNPC,pickLate,buildings,keys,npcs,doors,B,learn,step:(n)=>{ for(let i=0;i<n && !S.dead && !S.won;i++) update(0.05); }};
+if(location.hash==='#debug') window.__he={S,Luv,ending,LEAVE,griefFor,SET,applySettings,GRASS,sun,flash,snapshot,applySave,writeSave,readSave,canSave,PICKUPS,tokens,startGrab,seizeNPC,talkPose,get talk(){return talk;},startTalk,makeCreature,KINDS,idlePose,dropFlare,flares,trunkItems,renderer,scene,camera,creatures,startSleep,wakeUp,disturb,delirium,hallucinate,killNPC,pickLate,buildings,keys,npcs,doors,B,learn,step:(n)=>{ for(let i=0;i<n && !S.dead && !S.won;i++) update(0.05); }};
 })();
 </script>
 </body>

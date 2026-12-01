@@ -96,7 +96,7 @@ To sleep through the night:
 
 Everyone keeps a daily routine: out to work in the morning, home before dark. They open and close doors as they go, glance at you as you pass, say hello, and shout at you to get inside if they catch you out at dusk. You can stay the night with any of them.
 
-The townsfolk aren't safe either. The things at night hunt anyone they find outside or in a room without a talisman. Some evenings one of the grown-ups loses track of time and starts home after dark (you'll hear at dusk that nobody has seen them leave). If you take the talisman off someone's wall, the creatures can smell that house from across town. When one of them catches someone it holds on for a couple of seconds while they struggle; a flare dropped beside them in that moment drives it off, and they'll run for home. Whoever dies stays dead. They leave their things where they fell, and if they knew something you needed, you'll find it written there.
+The townsfolk aren't safe either. The things at night hunt anyone they find outside or in a room without a talisman. Some evenings one of the grown-ups loses track of time and starts home after dark (you'll hear at dusk that nobody has seen them leave). If you take the talisman off someone's wall, the creatures can smell that house from across town. When one of them catches someone it holds on for a couple of seconds while they struggle; a flare dropped beside them in that moment drives it off, and they'll run for home. Whoever dies stays dead, and the people who loved them will tell you about it the next time you talk. They leave their things where they fell, and if they knew something you needed, you'll find it written there.
 
 Talking to someone opens a menu: ask about getting out, about the things at night, about the other townsfolk, ask for a favor (coffee from Marisol makes running less tiring, bread from Ruth helps you get your breath back, Dale and Nessa hand over batteries, Eli shares a survival tip), or just chat. Options with something new to hear are marked. People talk with their hands and their heads, and their mouths move with a murmur of voice as they speak.
 
@@ -139,6 +139,8 @@ Most of them look like ordinary people, until you're close enough to see the smi
   - **The well (SE):** Dr. Vance tells you about it. It only gives after dark, and the crank draws every creature to you. Bring a talisman for the shed.
 - Abel, Cormac or Hal's notebook tells you about the **waystone** under the NOW LEAVING sign. Fill its four hollows, then walk the road north in daylight.
 - If they catch you, you wake up in the diner the next morning. You keep your progress.
+- Once the waystone is full, every townsperson you talk to gets a new option: tell them the road is open. Most will meet you by the road in daylight. Dale stays while his family is alive, and Dr. Vance stays unless everyone else is gone.
+- The ending tells you who walked out with you, who stayed, who never heard, and who didn't live to see it, and its title changes with how many you brought.
 
 </details>
 
