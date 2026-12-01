@@ -1581,16 +1581,21 @@ function spawnNight(){
   S.nightKills=0; for(const a of npcs) a.fought=false;
   const n=Math.min(4+2*(S.day-1),14);
   const named=ROSTER.slice(0,Math.min(S.day,ROSTER.length)).flat();
+  // every living person in town counts the same as you: each creature picks one of you to haunt.
+  // the Bride always comes for you; the Milkman walks his rounds in town whoever is there.
+  const anchors=['player',...npcs.filter(a=>!a.dead)];
   let lastTwin=null;
   for(let i=0;i<n;i++){
     const kind=named[i]||null;
+    const anchor=kind==='bride'?'player':kind==='twin'&&lastTwin?lastTwin.anchor:pick(anchors), ap=anchorPos(anchor), near=anchor==='player'?[70,150]:[35,90];
     let x,z,tries=0;
     if(kind==='twin' && lastTwin){ x=lastTwin.pos.x+1.2; z=lastTwin.pos.z; }
-    else do{ const a=Math.random()*Math.PI*2, r=rnd(70,150); x=clamp(S.pos.x+Math.cos(a)*r,-WORLD+5,WORLD-5); z=clamp(S.pos.z+Math.sin(a)*r,-WORLD+5,WORLD-5); tries++; } while((buildingAt(x,z)||Math.hypot(x-S.pos.x,z-S.pos.z)<60) && tries<20);
-    const c=makeCreature(x,z,kind);
+    else do{ const a=Math.random()*Math.PI*2, r=rnd(near[0],near[1]); x=clamp(ap.x+Math.cos(a)*r,-WORLD+5,WORLD-5); z=clamp(ap.z+Math.sin(a)*r,-WORLD+5,WORLD-5); tries++; } while((buildingAt(x,z)||Math.hypot(x-S.pos.x,z-S.pos.z)<45) && tries<30);
+    const c=makeCreature(x,z,kind); c.anchor=anchor;
     if(kind==='twin'){ if(lastTwin) c.leader=lastTwin; else lastTwin=c; }
   }
 }
+function anchorPos(an){ if(an==='player'||!an) return S.pos; return an.dead?{x:0,z:0}:an.pos; }
 const besideLeader=c=>{ const L=c.leader, r=L.g.rotation.y; return {x:L.pos.x+Math.cos(r)*1.15, z:L.pos.z-Math.sin(r)*1.15}; };
 function creatureLine(c,lines){ let t=pick(lines); if(c.K&&c.K.twin) t=t+'” “'+t; return t; }
 function expelFrom(b){ for(const c of creatures){ if(buildingAt(c.pos.x,c.pos.z)===b){ c.pos.x=b.doorOut.x+b.n[0]*1.5; c.pos.z=b.doorOut.z+b.n[1]*1.5; c.via=null; } } }
@@ -1737,8 +1742,8 @@ function updateCreatures(dt,pb,safe,extraC){
           else if(c.tT<=0) c.roundI++; }
         else moveActor(c,navTarget(c,stop,false),2.2,dt,extraC);
       }
-      else if(K.relentless){ moveActor(c,navTarget(c,S.pos,false),1.7,dt,extraC); }
-      else { if(!c.target || c.tT<=0 || dist(c.pos,c.target)<1.5){ const a=Math.random()*Math.PI*2, r=rnd(5,40); c.target={x:clamp(S.pos.x+Math.cos(a)*r,-WORLD+4,WORLD-4), z:clamp(S.pos.z+Math.sin(a)*r,-WORLD+4,WORLD-4)}; c.tT=rnd(10,20); }
+      else if(K.relentless && c.anchor==='player'){ moveActor(c,navTarget(c,S.pos,false),1.7,dt,extraC); }
+      else { if(!c.target || c.tT<=0 || dist(c.pos,c.target)<1.5){ const a=Math.random()*Math.PI*2, ap=anchorPos(c.anchor), r=c.anchor==='player'?rnd(5,40):rnd(6,30); c.target={x:clamp(ap.x+Math.cos(a)*r,-WORLD+4,WORLD-4), z:clamp(ap.z+Math.sin(a)*r,-WORLD+4,WORLD-4)}; c.tT=rnd(10,20); }
         moveActor(c,navTarget(c,c.target,false),K.caller?1.4:2.0,dt,extraC); }
     }
     if(flares.length) repelFlares(c);

@@ -141,7 +141,7 @@ Most of them look like ordinary people, until you're close enough to see the smi
 
 ## How it works
 
-- **Day and night.** A full day takes about 16 minutes, and night lasts about 6½ of them. People head home in the late afternoon; a bell rings at dusk. More creatures come each night.
+- **Day and night.** A full day takes about 16 minutes, and night lasts about 6½ of them. People head home in the late afternoon; a bell rings at dusk. More creatures come each night, and they spread out over everyone still alive: each person in town draws as many as you do, so going out into the woods means most of them are back in town, not on your heels. The Bride always comes for you.
 - **Talismans.** A room is safe only while a talisman hangs by its door. Creatures can't cross that doorway; they knock and try to talk you into opening up, sometimes in the voice of someone you know. In a room without a talisman, a closed door won't stop them. You can carry one talisman at a time and move it from room to room.
 - **The loop.** Walk out of town in any direction and you come back in from the other side.
 - **Finding the way out.** Nothing tells you what to do at the start. You learn it from the townsfolk, from notes, and by stumbling onto things in the woods. Characters with something new to say are marked when you look at them, and everything you learn goes into your journal. The map belonged to a man who went missing, and you have to find it.
