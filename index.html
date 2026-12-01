@@ -2533,7 +2533,12 @@ addEventListener('keydown',e=>{
   if(e.code==='KeyJ'||e.code==='Tab'){ if(S.ui==='journal') closeUI(); else { closeUI(); S.ui='journal'; renderJournal(); $('journal').hidden=false; } }
 });
 addEventListener('keyup',e=>{ keys[e.code]=false; });
-addEventListener('blur',()=>{ for(const k in keys) keys[k]=false; });
+// when the page is hidden, the window loses focus or the page is closed: pause, and stop the sound
+function silence(){ try{ if(A.ctx && A.ctx.state==='running') A.ctx.suspend(); }catch(e){} }
+function pauseGame(){ if(S.started && !S.dead && !S.won && !S.paused){ S.paused=true; if($('settings').hidden) $('pause').hidden=false; $('pauseNote').textContent=canSave()||''; } if(document.pointerLockElement) document.exitPointerLock(); }
+addEventListener('blur',()=>{ for(const k in keys) keys[k]=false; pauseGame(); silence(); });
+document.addEventListener('visibilitychange',()=>{ if(document.hidden){ for(const k in keys) keys[k]=false; pauseGame(); silence(); } });
+addEventListener('pagehide',()=>{ try{ if(A.ctx) A.ctx.close(); }catch(e){} });
 addEventListener('wheel',e=>{ if(S.ui==='tuner'){ S.freq=clamp(Math.round((S.freq+(e.deltaY<0?0.1:-0.1))*10)/10,87.5,108); S.tunedT=0; sfx.click(); renderTuner(); } },{passive:true});
 let dragging=false;
 const cvs=renderer.domElement;
@@ -2886,7 +2891,7 @@ function frame(now){
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-if(location.hash==='#debug') window.__he={S,Luv,addXP,addTrust,skillLv,giveGear,QUESTS,renderSheet,respawn,plotVis,dailyTick,farmHours,collapse,plotAct,eatSomething,farmVis,ending,LEAVE,griefFor,SET,applySettings,GRASS,sun,flash,snapshot,applySave,writeSave,readSave,canSave,PICKUPS,tokens,startGrab,seizeNPC,talkPose,get talk(){return talk;},startTalk,makeCreature,KINDS,idlePose,dropFlare,flares,trunkItems,renderer,scene,camera,creatures,startSleep,wakeUp,disturb,delirium,hallucinate,killNPC,pickLate,buildings,keys,npcs,doors,B,learn,step:(n)=>{ for(let i=0;i<n && !S.dead && !S.won;i++) update(0.05); }};
+if(location.hash==='#debug') window.__he={S,A,Luv,addXP,addTrust,skillLv,giveGear,QUESTS,renderSheet,respawn,plotVis,dailyTick,farmHours,collapse,plotAct,eatSomething,farmVis,ending,LEAVE,griefFor,SET,applySettings,GRASS,sun,flash,snapshot,applySave,writeSave,readSave,canSave,PICKUPS,tokens,startGrab,seizeNPC,talkPose,get talk(){return talk;},startTalk,makeCreature,KINDS,idlePose,dropFlare,flares,trunkItems,renderer,scene,camera,creatures,startSleep,wakeUp,disturb,delirium,hallucinate,killNPC,pickLate,buildings,keys,npcs,doors,B,learn,step:(n)=>{ for(let i=0;i<n && !S.dead && !S.won;i++) update(0.05); }};
 })();
 </script>
 </body>
