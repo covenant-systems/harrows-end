@@ -78,6 +78,24 @@ html,body{height:100%;margin:0;background:var(--night);color:var(--ink);overflow
 .btn{pointer-events:auto;justify-self:start;font-family:var(--font-mono);font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:var(--night);background:var(--ink);border:0;border-radius:3px;padding:12px 20px;cursor:pointer}
 .btn:focus-visible{outline:2px solid var(--warn);outline-offset:3px}
 .small{font-size:12px;color:var(--dim);font-family:var(--font-mono)}
+.menu{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(860px,calc(100vw - 32px));max-height:calc(100vh - 32px);overflow:auto;background:rgba(14,13,12,.94);border:1px solid rgba(232,225,207,.25);border-radius:4px;padding:18px 20px;color:var(--ink);font-family:var(--font-mono);font-size:14px;z-index:5}
+.menu h3{margin:0;font-family:var(--font-title);font-weight:400;font-size:28px}
+.ihead{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:10px}
+.itabs{display:flex;flex-wrap:wrap;gap:4px 14px;margin-bottom:12px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.itabs .on{color:var(--ink);border-bottom:1px solid var(--ink)}
+.icols{display:grid;grid-template-columns:1.2fr 1fr;gap:20px}
+.icols.two{grid-template-columns:1fr 1fr}
+.ilist{display:grid;gap:2px;align-content:start;min-height:120px}
+.icols.two .ilist{opacity:.6}.icols.two .ilist.act{opacity:1}
+.icap{letter-spacing:.12em;text-transform:uppercase;margin-bottom:4px}
+.irow{display:flex;justify-content:space-between;gap:10px;padding:4px 8px;border-radius:3px}
+.irow.sel{background:rgba(232,225,207,.14);box-shadow:inset 2px 0 0 var(--warn)}
+.irow em{color:var(--warn);font-style:normal;font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+.idetail b{font-family:var(--font-title);font-weight:400;font-size:20px}
+.idetail p{font-family:var(--font-hand);font-size:15px;line-height:1.5;color:#cfc7b2;margin:6px 0}
+.ifoot{margin-top:14px;border-top:1px solid rgba(232,225,207,.15);padding-top:8px}
+.menu .low{color:#e2574c}
+@media (max-width:640px){ .icols,.icols.two{grid-template-columns:1fr} }
 .sgrid{display:grid;grid-template-columns:minmax(90px,auto) 110px 1fr;gap:6px 12px;align-items:center;font-size:14px}
 .sbar{display:block;height:6px;background:rgba(60,50,40,.18);border-radius:3px;overflow:hidden}
 .sbar i{display:block;height:100%;background:#6a4a2a}
@@ -160,6 +178,7 @@ html,body{height:100%;margin:0;background:var(--night);color:var(--ink);overflow
       <kbd>M</kbd><span>Map (if you can find one)</span>
       <kbd>J</kbd><span>Journal: what you've learned</span>
       <kbd>C</kbd><span>Character sheet: skills, gear, the people you know</span>
+      <kbd>I</kbd><span>Inventory: use, wear, read or drop what you carry</span>
       <kbd>T</kbd><span>Hold to wait for dawn while protected</span>
       <kbd>Z</kbd><span>Sleep where you stand, or press <kbd>E</kbd> on a bed or couch</span>
       <kbd>G</kbd><span>Strike a road flare and drop it (if you have any)</span>
@@ -211,6 +230,8 @@ html,body{height:100%;margin:0;background:var(--night);color:var(--ink);overflow
 
 <div id="note" class="paper" hidden><div id="noteBody"></div><div class="close">E or Esc to put it down</div></div>
 <div id="journal" class="paper" hidden><div id="journalBody"></div><div class="close">J to close</div></div>
+<div id="bag" class="menu" hidden></div>
+<div id="box" class="menu" hidden></div>
 <div id="sheet" class="paper" hidden><div id="sheetBody"></div><div class="close">C to close</div></div>
 <div id="mapWrap" hidden><canvas id="mapC" width="640" height="640"></canvas></div>
 <div id="tuner" hidden>
@@ -432,6 +453,21 @@ const S = {
   relics:[], placed:0, exitOpen:false, crank:0, tunedT:0, freq:88.0, musicOn:true,
   know:{}, heard:[], notesRead:{}, visited:{}, seen:{}, chaseSting:0
 };
+// ---------- one inventory for everything you carry ----------
+// The old one-off fields (batteries, flares, seeds, the flashlight, the canteen...) now read from and write to it,
+// so everything else in the game keeps working, and old saves load into it.
+S.inv=S.inv||{}; S.containers={}; S.piles=[]; S.booksRead={}; S.booksPlaced={};
+for(const [prop,id,bool] of [['batteries','battery'],['flares','flare'],['seeds','seeds'],['tokens','figure'],['earplugs','earplugs',1],['blanket','blanket',1],
+    ['hasCanteen','canteen',1],['hasCan','wateringCan',1],['hasLight','flashlight',1],['carry','talisman',1]]){
+  delete S[prop];
+  Object.defineProperty(S,prop,{enumerable:false,configurable:true,get(){ const n=S.inv[id]||0; return bool?n>0:n; },set(v){ S.inv[id]=bool?(v?Math.max(1,S.inv[id]||0):0):Math.max(0,Math.round(+v||0)); }});
+}
+for(const [prop,map] of [['food',null],['questItems',{collar:'collar',plug:'plug',fuel:'fuel',medkits:'medkits'}]]){
+  const P=new Proxy({},{get:(t,k)=>typeof k==='string'?(S.inv[map?map[k]||k:k]||0):undefined, set:(t,k,v)=>{ S.inv[map?map[k]||k:k]=v===true?1:v===false?0:Math.max(0,Math.round(+v||0)); return true; }});
+  delete S[prop]; Object.defineProperty(S,prop,{enumerable:false,configurable:true,get:()=>P,set(v){ if(v&&typeof v==='object') for(const k in v) P[k]=v[k]; }});
+}
+const CONTAINERS={};
+
 // ---------- saving ----------
 // two slots in this browser: one you save to yourself, one the game writes at dawn and when you wake
 const SAVE_KEYS={manual:'harrowsEnd.save.manual', auto:'harrowsEnd.save.auto'};
@@ -632,7 +668,7 @@ const F = {
   cot(b,u,v,su,sv){ sleepSpot(b,u,v,'cot'); colUV(b,u,v,su,sv); fbox(b,u,v,su,sv,0.05,M.metal,0.36); fbox(b,u,v,su-0.1,sv-0.1,0.07,M.blanketG,0.41);
     for(const s of [-1,1]) for(const q of [-1,1]) fbox(b,u+s*(su/2-0.04),v+q*(sv/2-0.04),0.04,0.04,0.36,M.metal); },
   // open shelving, stocked. Freestanding shelves are stocked on both faces.
-  shelf(b,u,v,su,sv,h=2,items=true){ const f=faceOf(b,u,v), [w,d]=wdOf(f,su,sv), both=wallDist(b,u,v)>0.7, lv=[]; colUV(b,u,v,su,sv);
+  shelf(b,u,v,su,sv,h=2,items=true){ if(items && !(b.id==='diner'&&Math.abs(u+4.6)<0.1)) containerSpot(b,u,v,'shelf',b.id==='store'?'storeShelf':b.id==='bar'?'barShelf':b.id==='clinic'?'clinic':b.id==='station'?'station':'homeShelf',1.1); const f=faceOf(b,u,v), [w,d]=wdOf(f,su,sv), both=wallDist(b,u,v)>0.7, lv=[]; colUV(b,u,v,su,sv);
     for(const s of [-1,1]) lb(b,u,v,f,s*(w/2-0.025),0,0,0.05,h,d,M.wood);
     if(!both) lb(b,u,v,f,0,-d/2+0.012,0,w,h,0.025,M.woodLight); else lb(b,u,v,f,0,0,0,w-0.05,h,0.02,M.woodLight);
     for(let y=0.06;y<h-0.15;y+=0.42){ lb(b,u,v,f,0,0,y,w-0.05,0.03,d,M.wood); lv.push(y+0.03); } lb(b,u,v,f,0,0,h-0.03,w,0.04,d+0.02,M.wood);
@@ -649,12 +685,12 @@ const F = {
     fbox(b,uc,v,0.7,su,1.25,M.stone,0,true); fbox(b,uc-side*0.36,v,0.04,su*0.56,0.7,M.dark,0.05); fbox(b,uc-side*0.3,v,0.1,su*0.4,0.32,M.fire,0.06); fbox(b,side*(oh-0.45),v,0.86,su+0.24,0.08,M.wood,1.25);
     const p=Luv(b,side*(oh+0.3),v); sbox(0.9,b.h+2.6,0.9,M.brick,p.x,(b.h+2.6)/2,p.z); },
   // base cabinets with doors and a worktop
-  counter(b,u,v,su,sv,mat=M.wood){ const f=faceOf(b,u,v), [w,d]=wdOf(f,su,sv); colUV(b,u,v,su,sv);
+  counter(b,u,v,su,sv,mat=M.wood){ containerSpot(b,u,v,'counter',b.id==='store'?'storeCounter':b.id==='bar'?'barShelf':b.id==='shack'?'crate':'kitchen'); const f=faceOf(b,u,v), [w,d]=wdOf(f,su,sv); colUV(b,u,v,su,sv);
     lb(b,u,v,f,0,-0.02,0.08,w,0.84,d-0.04,mat); lb(b,u,v,f,0,-0.05,0,w-0.04,0.08,d-0.1,MF.black); lb(b,u,v,f,0,0.03,0.92,w+0.06,0.05,d+0.06,mat===M.metal?MF.steel:MF.top);
     const n=Math.max(1,Math.round(w/0.6)); for(let i=0;i<n;i++){ const x=-w/2+(i+0.5)*w/n; lb(b,u,v,f,x,d/2-0.02,0.14,w/n-0.06,0.68,0.02,M.woodLight); lb(b,u,v,f,x,d/2-0.01,0.86,w/n-0.06,0.04,0.02,M.dark); lb(b,u,v,f,x+(i%2?-1:1)*(w/n/2-0.08),d/2,0.62,0.025,0.1,0.03,MF.chrome); } },
   stool(b,u,v){ const p=Luv(b,u,v); scyl(0.2,0.2,0.07,12,M.red,p.x,0.72,p.z); scyl(0.04,0.04,0.68,8,MF.chrome,p.x,0.36,p.z); scyl(0.18,0.2,0.04,12,MF.chrome,p.x,0.02,p.z); addCircle(p.x,p.z,0.2); },
   rug(b,u,v,su,sv,mat=M.rugR){ fbox(b,u,v,su,sv,0.015,mat,0.035); fbox(b,u,v,su-0.2,sv-0.2,0.016,M.dark,0.036); fbox(b,u,v,su-0.3,sv-0.3,0.017,mat,0.037); },
-  crate(b,u,v,s=0.8,y=0){ fbox(b,u,v,s,s,s,M.crate,y,y===0); for(const yy of [0.05,0.5]) fbox(b,u,v,s+0.02,s+0.02,0.08,M.wood,y+yy*s); },
+  crate(b,u,v,s=0.8,y=0){ if(y===0) containerSpot(b,u,v,'crate','crate',s); fbox(b,u,v,s,s,s,M.crate,y,y===0); for(const yy of [0.05,0.5]) fbox(b,u,v,s+0.02,s+0.02,0.08,M.wood,y+yy*s); },
   hay(b,u,v,su=1.2,sv=0.6,y=0){ fbox(b,u,v,su,sv,0.55,M.hay,y,y===0); for(const k of [-0.25,0.25]) fbox(b,u+(su>sv?k*su:0),v+(su>sv?0:k*sv),su>sv?0.03:su+0.02,0.57,su>sv?sv+0.02:0.03,MF.black,y); },
   pew(b,u,v,su){ fbox(b,u,v,su,0.45,0.08,M.wood,0.44,true); fbox(b,u,v+0.22,su,0.07,0.62,M.wood,0.48); fbox(b,u-su/2+0.05,v,0.08,0.45,0.44,M.wood); fbox(b,u+su/2-0.05,v,0.08,0.45,0.44,M.wood); },
   barLine(b,u0,v0,u1,v1){ const L=Math.hypot(u1-u0,v1-v0), n=Math.max(1,Math.round(L/0.22));
@@ -672,7 +708,7 @@ const F = {
     lb(b,u,v,f,0,-0.31,0.9,0.88,0.28,0.06,MF.enamel); for(let i=0;i<4;i++) lb(b,u,v,f,-0.3+i*0.2,-0.27,1.05,0.05,0.05,0.04,MF.black);
     const k=Luv(b,u+f[1]*0.2+f[0]*0.15,v-f[0]*0.2+f[1]*0.15); scyl(0.1,0.12,0.16,12,MF.steel,k.x,1.02,k.z); },
   // an icebox: two doors, chrome handles
-  icebox(b,u,v){ const f=faceOf(b,u,v); colUV(b,u,v,0.8,0.7); lb(b,u,v,f,0,0,0.08,0.76,1.66,0.66,MF.enamel); lb(b,u,v,f,0,-0.02,0,0.7,0.08,0.6,MF.black);
+  icebox(b,u,v){ containerSpot(b,u,v,'icebox','icebox',1.2); const f=faceOf(b,u,v); colUV(b,u,v,0.8,0.7); lb(b,u,v,f,0,0,0.08,0.76,1.66,0.66,MF.enamel); lb(b,u,v,f,0,-0.02,0,0.7,0.08,0.6,MF.black);
     lb(b,u,v,f,0,0.335,1.22,0.74,0.012,0.012,MF.black); lb(b,u,v,f,0,0.33,0.12,0.72,1.08,0.012,MF.enamel); lb(b,u,v,f,0,0.33,1.24,0.72,0.46,0.012,MF.enamel);
     lb(b,u,v,f,0.3,0.36,0.55,0.03,0.45,0.04,MF.chrome); lb(b,u,v,f,0.3,0.36,1.32,0.03,0.25,0.04,MF.chrome); lb(b,u,v,f,0,0.34,1.62,0.2,0.04,0.01,MF.chrome); },
   // a sink: cabinet below, a basin you can see into, a tap
@@ -1417,12 +1453,7 @@ const EAT_ORDER=['meal','can','bread','veg','milk','corn','egg'];
 const foodCount=()=>EAT_ORDER.reduce((n,k)=>n+(S.food[k]||0),0);
 const foodValue=()=>EAT_ORDER.reduce((n,k)=>n+(S.food[k]||0)*FOOD[k].val,0);
 function addFood(k,n=1){ S.food[k]=(S.food[k]||0)+n; }
-function eatSomething(){
-  const k=EAT_ORDER.find(k=>S.food[k]>0); if(!k){ showMsg("You don't have anything to eat.",2.5); return; }
-  if(S.hunger>0.97){ showMsg("You're not hungry.",2); return; }
-  S.food[k]--; S.hunger=clamp(S.hunger+FOOD[k].val*0.2,0,1); if(FOOD[k].drink) S.thirst=clamp(S.thirst+FOOD[k].drink,0,1); S.starveT=0; sfx.eat();
-  showMsg({meal:'A cold plate from the pantry. It does the job.',can:'You eat it straight from the can.',bread:"Ruth's bread. Still faintly warm, somehow.",veg:'Raw, and dirt on it. Better than nothing, by a lot.',milk:'Warm milk, straight from the pail.',corn:'Raw corn. Sweet, almost.',egg:'You crack it and drink it down. You try not to think about it.'}[k],3);
-}
+function eatSomething(){ const k=EAT_ORDER.find(k=>S.food[k]>0); if(!k){ showMsg("You don't have anything to eat.",2.5); return; } if(S.hunger>0.97){ showMsg("You're not hungry.",2); return; } showMsg(eatItem(k),3); }
 function drinkCanteen(){
   if(!S.hasCanteen){ showMsg("You don't have anything to carry water in.",2.5); return; }
   if(S.canteen<=0){ showMsg('The canteen is empty. Fill it at a tap or the pump.',2.5); return; }
@@ -1538,8 +1569,7 @@ function plotVis(i){ const p=S.farm.plots[i], v=farmVis.plots[i]; if(!v) return;
 { // the general store: a canteen, and the last of the canned food
   const p=Luv(B.store,-2.6,3.4), g=new THREE.Group(); g.position.set(p.x,1.05,p.z); scene.add(g); const c=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.1,0.06,14),lam(0x5a6a4a)); c.rotation.x=Math.PI/2; c.position.y=0.1; g.add(c); PICKUPS.push(g);
   addInteract({x:p.x,y:1.1,z:p.z,r:2.2,enabled:()=>g.visible,label:()=>'Take the canteen',act:()=>{ g.visible=false; S.hasCanteen=true; sfx.pick(); addXP('scavenging',3); showMsg('An army-surplus canteen. Fill it at any tap or the pump. <span style="color:var(--warn)">B to drink.</span>',4); }});
-  const q=Luv(B.store,3,5.4); const cans=new THREE.Group(); cans.position.set(q.x,1.2,q.z); scene.add(cans); for(let i=0;i<6;i++){ const m=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,0.12,10),lam([0xa83a2a,0x2a5a8a,0xc8a030][i%3])); m.position.set((i-2.5)*0.12,0.06,0); cans.add(m); } farmVis.cans=cans;
-  addInteract({x:q.x,y:1.3,z:q.z,r:2.4,label:()=>S.farm.cansStore?`Take a can of food (${S.farm.cansStore} left)`:'Empty shelves',act:()=>{ if(!S.farm.cansStore){ showMsg('Nothing but dust and price stickers.',2); return; } S.farm.cansStore--; addFood('can'); sfx.pick(); addXP('scavenging',2); showMsg(S.farm.cansStore?'A can of stew. Nobody will charge you.':'The last can. When it\'s gone, it\'s gone.',3); farmVis.cans.children.forEach((m,i)=>m.visible=i<S.farm.cansStore); }}); }
+  farmVis.cans=new THREE.Group(); }
 { // the pantry at the diner, and the counter
   const p=Luv(B.diner,-4.6,12.4);
   addInteract({x:p.x,y:1.2,z:p.z,r:2.4,label:()=>foodValue()?`Stock the pantry (you have ${foodValue()} meals' worth)`:S.farm.store>=2?`Take a meal from the pantry (${Math.floor(S.farm.store/2)} left)`:'The pantry is bare',act:()=>{
@@ -1611,7 +1641,7 @@ for(let i=0;i<8;i++) plotVis(i);
 const SKILLS={
   endurance:{name:'Endurance', how:'Running.', perk:l=>`Running tires you ${l*6}% slower and you get your breath back ${l*8}% faster.`},
   farming:{name:'Farming', how:'Planting, watering, harvesting, and looking after the hens and the cow.', perk:l=>l>=4?'Harvests give an extra handful, the hens give an extra egg, and you pick more corn.':l>=2?'Harvests give an extra handful.':l>=1?'You know what you\'re doing out there.':'—'},
-  scavenging:{name:'Scavenging', how:'Picking things up, searching drawers and cupboards, looking in cars.', perk:l=>`Searching turns something up ${Math.round(scavChance(l)*100)}% of the time${l>=3?', and sometimes more than one thing':''}.`},
+  scavenging:{name:'Scavenging', how:'Picking things up, opening shelves, drawers and crates, looking in cars.', perk:l=>`Shelves, drawers and crates you open for the first time hold about ${l*8}% more.`},
   nerve:{name:'Nerve', how:'Being close to them and keeping your head.', perk:l=>`They notice you ${l*5}% later, you see fewer things that aren't there, and noises wake you less.`},
 };
 const SKILL_XP=[0,15,40,80,140,220];
@@ -1629,8 +1659,8 @@ const GEAR={
   darkCoat:{slot:'body',name:'Dark wool coat',fx:'They notice you 15% later.'},
 };
 const SLOTS=[['head','Head'],['body','Body'],['hands','Hands'],['feet','Feet'],['tool','Tool'],['pack','Pack']];
-const wearing=id=>Object.values(S.gear).includes(id);
-function giveGear(id){ const g=GEAR[id]; S.gear[g.slot]=id; sfx.pick(); setTimeout(()=>showMsg(`<span style="color:var(--warn)">${g.name}.</span> ${g.fx} <span style="color:var(--dim)">(C for your character sheet.)</span>`,6),1200); }
+const wearing=id=>Object.values(S.gear).includes(id)&&(S.inv[id]||0)>0;
+function giveGear(id){ const g=GEAR[id]; S.inv[id]=Math.max(1,S.inv[id]||0); S.gear[g.slot]=id; sfx.pick(); setTimeout(()=>showMsg(`<span style="color:var(--warn)">${g.name}.</span> ${g.fx} <span style="color:var(--dim)">(C for your character sheet.)</span>`,6),1200); }
 const canteenMax=()=>wearing('satchel')?5:3;
 const yieldBonus=()=>(wearing('gloves')?1:0);
 // trust with each person
@@ -1655,7 +1685,7 @@ const BIO={
 // the side quests
 const QUESTS={
   collar:{who:'pip', title:"Biscuit's collar", ask:["Biscuit ran into the woods the first night. East, past the fence. If you find him... if you find anything of his. Please."],
-    hint:'Pip lost his dog Biscuit in the woods east of the farm. Find anything of his.', done:()=>S.questItems.collar,
+    hint:'Pip lost his dog Biscuit in the woods east of the farm. Find anything of his.', done:()=>S.questItems.collar, take:()=>{ S.questItems.collar=false; },
     turn:["That's his. That's Biscuit's.","Mom! Mom, they found his collar!"], reward:()=>{ const r=npcs.find(a=>a.def.id==='ruth'); if(r&&!r.dead) showSay('Ruth','Abel\'s old work boots. They\'re too good to sit in a closet. Take them.'); giveGear('boots'); }},
   emptyStone:{who:'dale', title:'A stone for the empty house', ask:["The empty house across from the Lantern lost its stone a while back. If somebody new comes in at dusk, they'll run for the nearest door. Hang one there. The chapel keeps a spare."],
     hint:'Dale wants a talisman hung in the empty house. There is a spare at the chapel.', done:()=>B.emptyHouse.talisman,
@@ -1670,7 +1700,7 @@ const QUESTS={
     hint:"Nessa wants the generator in the Lantern's storeroom fixed: a spark plug from the gas station and a can of fuel from the barn.", done:()=>S.barGen,
     turn:["Listen to that. It's running. Dad's going to cry. Here, you need this more than I do."], reward:()=>giveGear('satchel')},
   medkits:{who:'vance', title:'Medical supplies', ask:["I'm down to thread and whiskey. There used to be first-aid kits: one in the sheriff's office, one at the chapel, one in the empty house. Bring me all three."],
-    hint:"Dr. Vance wants three first-aid kits: one in the sheriff's office, one at the chapel, one in the empty house.", done:()=>(S.questItems.medkits||0)>=3, progress:()=>`${S.questItems.medkits||0}/3`,
+    hint:"Dr. Vance wants three first-aid kits: one in the sheriff's office, one at the chapel, one in the empty house.", done:()=>(S.questItems.medkits||0)>=3, progress:()=>`${S.questItems.medkits||0}/3`, take:()=>{ S.questItems.medkits-=3; },
     turn:["All three. You've no idea. Take this coat, it was my husband's. Dark wool. They see you later in it, I swear they do."], reward:()=>giveGear('darkCoat')},
 };
 const questFor=a=>Object.entries(QUESTS).find(([k,q])=>q.who===a.def.id);
@@ -1679,18 +1709,12 @@ function questOptions(a,o){ const qe=questFor(a); if(!qe) return; const [k,q]=qe
   else if(st==='active') o.push({label:`About "${q.title}"`, fresh:q.done(), run:()=>{
     if(!q.done()) return [q.progress?`Still need it. ${q.progress()}.`:'Any luck?'];
     if(q.take) q.take(); S.quests[k]='done'; addTrust(a,30); talk.after=q.reward; return q.turn; }}); }
-function giftOption(a,o){ if(!foodCount()) return; o.push({label:'Give them something to eat', run:()=>{ const fav=FAVORITE[a.def.id], k=(S.food[fav]?fav:EAT_ORDER.find(k=>S.food[k]>0)); S.food[k]--;
-  const loved=k===fav; addTrust(a,loved?18:10); return [loved?pick(['Oh. Oh, that\'s exactly what I wanted. How did you know?','You remembered. Nobody remembers.']):pick(['That\'s kind. Thank you.','You didn\'t have to do that.','I won\'t say no.'])]; }}); }
+const FAVORITE_MISC={june:'ribbon',pip:'harmonica',cormac:'cards',vance:'watch',dale:'photo',eli:'cards',nessa:'key',marisol:'cup',ruth:'candle',abel:'watch'};
+function giftOption(a,o){ const fm=FAVORITE_MISC[a.def.id]; if(!foodCount()&&!(S.inv[fm]>0)) return; o.push({label:S.inv[fm]>0?`Give them the ${ITEMS[fm].name.toLowerCase()}`:'Give them something to eat', run:()=>{ const fav=FAVORITE[a.def.id], k=S.inv[fm]>0?fm:(S.food[fav]?fav:EAT_ORDER.find(k=>S.food[k]>0)); S.inv[k]--;
+  const loved=k===fav||k===fm; addTrust(a,loved?18:10); return [loved?pick(['Oh. Oh, that\'s exactly what I wanted. How did you know?','You remembered. Nobody remembers.']):pick(['That\'s kind. Thank you.','You didn\'t have to do that.','I won\'t say no.'])]; }}); }
 // searching drawers, cupboards and wardrobes, once a day each
 const SEARCH_LOOT=[['battery',3],['can',3],['bread',1],['flare',1],['canteenWater',1]];
-function searchSpot(b,u,v,what){ const p=Luv(b,u,v), id=`${b.id||'b'}:${u.toFixed(1)}:${v.toFixed(1)}`;
-  addInteract({x:p.x,y:0.9,z:p.z,r:2.2,label:()=>S.searched[id]===S.day?`The ${what} (searched today)`:`Search the ${what}`,act:()=>{
-    if(S.searched[id]===S.day){ showMsg('Nothing new since this morning.',2); return; } S.searched[id]=S.day; addXP('scavenging',2);
-    const l=skillLv('scavenging'), finds=[]; const roll=()=>{ let t=SEARCH_LOOT.reduce((n,x)=>n+x[1],0), r=Math.random()*t; for(const [k,w] of SEARCH_LOOT){ if((r-=w)<0) return k; } };
-    if(Math.random()<scavChance(l)) finds.push(roll()); if(l>=3 && Math.random()<0.3) finds.push(roll());
-    if(!finds.length){ sfx.click(); showMsg(pick(['Old receipts, a dead moth, a button.','Nothing you can use.','Clothes that belonged to someone. You put them back.','Empty.']),2.5); return; }
-    const txt=finds.map(k=>{ if(k==='battery'){ S.batteries++; return 'a battery'; } if(k==='can'){ addFood('can'); return 'a can of food'; } if(k==='bread'){ addFood('bread'); return 'a heel of bread, still good'; } if(k==='flare'){ S.flares++; return 'a road flare'; } if(S.hasCanteen){ S.canteen=canteenMax(); return 'a jug of water (you fill your canteen)'; } S.thirst=clamp(S.thirst+0.3,0,1); return 'a jug of water (you drink it)'; });
-    sfx.pick(); showMsg(`You find ${txt.join(' and ')}.`,3); }}); }
+function searchSpot(b,u,v,what){ containerSpot(b,u,v,what,what==='cupboard'?(b.id==='station'?'station':b.id==='clinic'?'clinic':'kitchen'):'clothes'); }
 // the character sheet
 function renderSheet(){
   const bar=v=>`<span class="sbar"><i style="width:${Math.round(v*100)}%"></i></span>`;
@@ -1715,10 +1739,150 @@ function renderSheet(){
   addInteract({x:p.x,y:0.6,z:p.z,r:2.4,label:()=>S.barGen?'The generator, running':S.questItems.plug&&S.questItems.fuel?'Fix the generator':'An old generator',act:()=>{
     if(S.barGen){ showMsg('It chugs away. The Lantern keeps its lights when the town goes dark.',3); return; }
     if(!(S.questItems.plug&&S.questItems.fuel)){ showMsg(`It's dead. ${S.questItems.plug?'':'It needs a spark plug. '}${S.questItems.fuel?'':'It needs fuel.'}`,3.5); return; }
-    S.barGen=true; addXP('scavenging',4); sfx.crank(); setTimeout(()=>sfx.thud(),400); showMsg('You thread the plug, pour the fuel and pull the cord. Three tries. On the fourth it catches and settles into a steady chug.',5); }}); }
+    S.barGen=true; S.questItems.plug=false; S.questItems.fuel=false; addXP('scavenging',4); sfx.crank(); setTimeout(()=>sfx.thud(),400); showMsg('You thread the plug, pour the fuel and pull the cord. Three tries. On the fourth it catches and settles into a steady chug.',5); }}); }
 for(const [id,u,v,y] of [['station',-4.4,1.0,1.45],['chapel',2.4,-2.0,0.05],['emptyHouse',-1.5,3.6,0.79]]){ const b=B[id], vv=v<0?b.D+v:v, p=Luv(b,u,vv), g=new THREE.Group(); g.position.set(p.x,y,p.z); scene.add(g);
   box(0.34,0.16,0.22,lam(0xd8d4c8),0,0.08,0,g); box(0.1,0.03,0.005,lam(0xb01818),0,0.09,0.112,g); box(0.03,0.1,0.005,lam(0xb01818),0,0.09,0.112,g); box(0.12,0.03,0.03,MF.black,0,0.17,0,g); PICKUPS.push(g);
   addInteract({x:p.x,y:y+0.1,z:p.z,r:2.2,enabled:()=>g.visible,label:()=>'Take the first-aid kit',act:()=>{ g.visible=false; S.questItems.medkits=(S.questItems.medkits||0)+1; addXP('scavenging',3); sfx.pick(); showMsg(`A tin first-aid kit. ${S.quests.medkits==='active'?`${S.questItems.medkits} of 3 for Dr. Vance.`:'Someone might need this.'}`,3); }}); }
+
+// ---------- items ----------
+// cat: what tab it sits under. w: weight in kg. use: what E does with it in your inventory.
+const ITEMS={
+  // food and drink
+  meal:{name:'Pantry meal',cat:'food',w:0.6,desc:'A cold plate from the diner pantry.'},
+  can:{name:'Can of food',cat:'food',w:0.5,desc:'Stew, beans, peaches. The labels have faded.'},
+  bread:{name:'Loaf of bread',cat:'food',w:0.4,desc:'Ruth\'s, or someone\'s. Still good.'},
+  veg:{name:'Vegetables',cat:'food',w:0.5,desc:'From the garden. Dirt still on them.'},
+  milk:{name:'Pail of milk',cat:'food',w:1.5,desc:'Fresh from the cow. Food and drink at once.'},
+  corn:{name:'Ear of corn',cat:'food',w:0.3,desc:'Raw, but sweet.'},
+  egg:{name:'Egg',cat:'food',w:0.06,desc:'From the Tanners\' hens.'},
+  preserves:{name:'Jar of preserves',cat:'food',w:0.6,desc:'Somebody\'s blackberry jam, sealed with wax.'},
+  water:{name:'Bottle of water',cat:'food',w:1.0,desc:'Clean water.',use:()=>{ if(S.thirst>0.97) return "You're not thirsty."; S.thirst=clamp(S.thirst+0.45,0,1); S.starveT=0; sfx.drink(); return 'You drink the whole bottle.'; }},
+  coffee:{name:'Tin of instant coffee',cat:'food',w:0.3,desc:'Running tires you less until dawn, and it pushes the tiredness back a little.',use:()=>{ S.coffee=true; S.fatigue=Math.max(0,S.fatigue-0.12); sfx.drink(); return 'Bitter, gritty, and exactly what you needed.'; }},
+  draught:{name:'Sleeping draught',cat:'food',w:0.1,desc:'One of Dr. Vance\'s. Your next sleep will be deep; almost nothing will wake you. Only behind a talisman.',use:()=>{ S.dosed=true; sfx.drink(); return 'Aniseed and dirt. Your next sleep will be deep.'; }},
+  whiskey:{name:'Bottle of whiskey',cat:'food',w:1.0,desc:'From the Lantern. Steadies the hands. Doesn\'t quench much.',use:()=>{ S.thirst=clamp(S.thirst+0.08,0,1); addXP('nerve',4); S.fatigue=clamp(S.fatigue+0.05,0,1); sfx.drink(); return 'It burns all the way down. Your hands stop shaking.'; }},
+  // supplies and tools
+  battery:{name:'Battery',cat:'supplies',w:0.1,desc:'For the flashlight. Two at a time.',use:()=>{ if(!S.hasLight) return 'You have no flashlight.'; if(S.battery>0.97) return 'The flashlight is already fresh.'; S.batteries--; S.battery=1; sfx.click(); return 'Fresh batteries.'; }},
+  flare:{name:'Road flare',cat:'supplies',w:0.3,desc:'Burns red for about a minute. Nothing from the woods will step inside its light.',use:()=>{ closeUI(); dropFlare(); return null; }},
+  seeds:{name:'Handful of seeds',cat:'supplies',w:0.02,desc:'Plant them in the garden plots west of the corn.'},
+  candle:{name:'Candle',cat:'supplies',w:0.15,desc:'No matches. Somebody might want it.'},
+  flashlight:{name:'Flashlight',cat:'tools',w:0.5,desc:'Your own, from the trunk. F to switch it on.',use:()=>{ closeUI(); if(S.battery<=0) return 'The batteries are dead.'; S.flashlight=!S.flashlight; sfx.click(); return null; }},
+  canteen:{name:'Canteen',cat:'tools',w:0.8,desc:'Fill it at any tap or the pump.',use:()=>{ closeUI(); drinkCanteen(); return null; }},
+  wateringCan:{name:'Watering can',cat:'tools',w:1.5,desc:'For the garden and the cow\'s trough.'},
+  blanket:{name:'Wool blanket',cat:'tools',w:2.0,desc:'Sleeping on a floor or the ground is less miserable with it.'},
+  earplugs:{name:'Wax earplugs',cat:'tools',w:0.02,desc:'Things at the door are less likely to wake you.'},
+  talisman:{name:'Talisman',cat:'quest',w:0.5,desc:'A stone on a cord. Hang it by a door and that room is safe.'},
+  figure:{name:'Carved figure',cat:'quest',w:0.3,desc:'A small wooden person, warm to the touch. There are three of them.'},
+  collar:{name:"Biscuit's collar",cat:'quest',w:0.1,desc:'Pip\'s dog\'s collar. The leather is chewed through.'},
+  plug:{name:'Spark plug',cat:'quest',w:0.1,desc:'For the generator at the Lantern.'},
+  fuel:{name:'Fuel can',cat:'quest',w:4.0,desc:'Half full. For the generator at the Lantern.'},
+  medkits:{name:'First-aid kit',cat:'quest',w:1.0,desc:'Dr. Vance needs three.'},
+  // books teach you something, once
+  almanac:{name:"Farmer's almanac, 1979",cat:'books',w:0.8,book:'farming',desc:'Read it to learn something about Farming.',text:'Dog-eared at planting tables. In the margin, in pencil: <i>water before sunrise. the corn here never changes height.</i>'},
+  handbook:{name:'Scout handbook',cat:'books',w:0.6,book:'nerve',desc:'Read it to learn something about Nerve.',text:'Chapter 9, <i>If You Are Lost</i>: stay calm, stay put, stay visible. Someone has crossed out the last two and written <i>stay inside</i>.'},
+  fieldguide:{name:"Field guide to the eastern woods",cat:'books',w:0.7,book:'scavenging',desc:'Read it to learn something about Scavenging.',text:'Every plant in it grows somewhere else. A note on the flyleaf: <i>check the drawers in every house. people leave things.</i>'},
+  runner:{name:'Running for beginners',cat:'books',w:0.5,book:'endurance',desc:'Read it to learn something about Endurance.',text:'Pace yourself. Breathe in for three, out for two. Someone has underlined <i>never stop all at once</i> three times.'},
+  // things worth something to someone
+  photo:{name:'Old photograph',cat:'misc',w:0.02,desc:'A family on a porch, squinting into the sun. Nobody you know.'},
+  watch:{name:'Pocket watch',cat:'misc',w:0.15,desc:'Stopped at 8:04. It won\'t wind.'},
+  cup:{name:'Tin cup',cat:'misc',w:0.2,desc:'Dented. Somebody\'s initials scratched on the bottom.'},
+  harmonica:{name:'Harmonica',cat:'misc',w:0.1,desc:'Key of C. Pip would love this.'},
+  cards:{name:'Deck of cards',cat:'misc',w:0.1,desc:'Fifty-one cards. The queen of hearts is missing.'},
+  ribbon:{name:'Hair ribbon',cat:'misc',w:0.01,desc:'Yellow silk. June has been looking for one.'},
+  key:{name:'Brass key',cat:'misc',w:0.05,desc:'It doesn\'t fit anything in town.'},
+  // gear (worn)
+  boots:{name:'Tanner work boots',cat:'gear',w:2.0,gear:1}, policeLight:{name:"Dale's police flashlight",cat:'gear',w:0.8,gear:1}, woolHat:{name:"Marisol's wool hat",cat:'gear',w:0.3,gear:1},
+  gloves:{name:'Leather work gloves',cat:'gear',w:0.4,gear:1}, satchel:{name:"Nessa's canvas satchel",cat:'gear',w:1.0,gear:1}, darkCoat:{name:'Dark wool coat',cat:'gear',w:3.0,gear:1},
+};
+for(const k of ['meal','can','bread','veg','milk','corn','egg','preserves']) if(!ITEMS[k].use) ITEMS[k].use=()=>{ const r=eatItem(k); return r; };
+FOOD.preserves={name:'jar of preserves',pl:'jars of preserves',val:2}; EAT_ORDER.splice(3,0,'preserves');
+for(const [id,b] of Object.entries(ITEMS)) if(b.book) b.use=()=>{ openNote(b.name,b.text+(S.booksRead[id]?'':`<br><br><span style="color:var(--warn)">You learn something. (${SKILLS[b.book].name})</span>`),null); if(!S.booksRead[id]){ S.booksRead[id]=true; addXP(b.book,25); } return null; };
+for(const [id,g] of Object.entries(GEAR)){ ITEMS[id].desc=g.fx; ITEMS[id].use=()=>{ if(S.gear[g.slot]===id){ delete S.gear[g.slot]; return `You take off the ${g.name.toLowerCase()}.`; } S.gear[g.slot]=id; sfx.pick(); return `You put on the ${g.name.toLowerCase()}.`; }; }
+const CATS=[['all','All'],['food','Food & drink'],['supplies','Supplies'],['tools','Tools'],['gear','Gear'],['books','Books'],['misc','Things'],['quest','Quest']];
+const carryCap=()=>25+(wearing('satchel')?10:0);
+const invWeight=()=>{ let w=0; for(const [k,n] of Object.entries(S.inv)) if(n>0&&ITEMS[k]) w+=ITEMS[k].w*n; return Math.round(w*10)/10; };
+const overloaded=()=>invWeight()>carryCap();
+function eatItem(k){ if(!(S.food[k]>0)) return 'You have none.'; if(S.hunger>0.97&&!FOOD[k].drink) return "You're not hungry.";
+  S.food[k]--; S.hunger=clamp(S.hunger+FOOD[k].val*0.2,0,1); if(FOOD[k].drink) S.thirst=clamp(S.thirst+FOOD[k].drink,0,1); S.starveT=0; sfx.eat();
+  return {meal:'A cold plate from the pantry. It does the job.',can:'You eat it straight from the can.',bread:'Bread. Still faintly warm, somehow.',veg:'Raw, and dirt on it. Better than nothing, by a lot.',milk:'Warm milk, straight from the pail.',corn:'Raw corn. Sweet, almost.',egg:'You crack it and drink it down. You try not to think about it.',preserves:'You eat it with your fingers. Blackberry.'}[k]; }
+// ---------- containers: every shelf, drawer, crate and fridge holds something ----------
+const LOOT={
+  kitchen:[['can',0.5,1,2],['bread',0.3,1,1],['preserves',0.4,1,2],['coffee',0.25,1,1],['water',0.3,1,1],['cup',0.3,1,1]],
+  icebox:[['milk',0.3,1,1],['egg',0.4,2,4],['preserves',0.4,1,1],['water',0.5,1,2]],
+  clothes:[['photo',0.3,1,1],['watch',0.12,1,1],['ribbon',0.2,1,1],['cards',0.15,1,1],['harmonica',0.1,1,1],['battery',0.25,1,2],['candle',0.3,1,1],['key',0.15,1,1]],
+  homeShelf:[['candle',0.3,1,2],['cards',0.2,1,1],['photo',0.2,1,1],['can',0.2,1,1],['battery',0.2,1,1],['cup',0.2,1,1]],
+  storeShelf:[['can',0.9,2,4],['water',0.6,1,3],['battery',0.5,2,4],['seeds',0.4,3,6],['coffee',0.4,1,1],['candle',0.4,1,3],['preserves',0.4,1,2]],
+  storeCounter:[['battery',0.6,1,2],['cards',0.3,1,1],['key',0.2,1,1]],
+  barShelf:[['whiskey',0.8,1,3],['cards',0.4,1,1],['water',0.3,1,1]],
+  station:[['battery',0.7,2,3],['flare',0.6,1,2],['coffee',0.4,1,1]],
+  clinic:[['draught',0.7,1,2],['water',0.5,1,2]],
+  crate:[['seeds',0.3,2,4],['can',0.3,1,1],['candle',0.2,1,1],['flare',0.15,1,1]],
+};
+const BOOK_HOMES={halHouse:'handbook',farmhouse:'almanac',booneHouse:'runner',store:'fieldguide'};
+function hashStr(t){ let h=2166136261; for(let i=0;i<t.length;i++){ h^=t.charCodeAt(i); h=Math.imul(h,16777619); } return h>>>0; }
+function containerSpot(b,u,v,label,kind,y=0.9){ const id=`${b.id||'b'}:${u.toFixed(2)}:${v.toFixed(2)}:${kind}`; if(CONTAINERS[id]) return; const p=Luv(b,u,v);
+  CONTAINERS[id]={id,label,kind,bid:b.id};
+  addInteract({x:p.x,y,z:p.z,r:2.3,label:()=>{ const c=S.containers[id]; return c&&!Object.values(c).some(n=>n>0)?`The ${label} (empty)`:`Search the ${label}`; },act:()=>openBox(id)}); }
+function boxItems(id){ if(S.containers[id]) return S.containers[id];
+  const C=CONTAINERS[id], rnd2=mulberry32(hashStr(id)+(S.day>0?0:0)), out={}, l=skillLv('scavenging');
+  for(const [item,ch,mn,mx] of LOOT[C.kind]||[]) if(rnd2()<ch*(1+l*0.08)) out[item]=(out[item]||0)+mn+Math.floor(rnd2()*(mx-mn+1));
+  const bk=BOOK_HOMES[C.bid]; if(bk && !S.booksPlaced[bk] && ['homeShelf','clothes','storeShelf'].includes(C.kind)){ out[bk]=1; S.booksPlaced[bk]=true; }
+  S.containers[id]=out; addXP('scavenging',2); return out; }
+// dropped things lie in a sack where you left them
+const pileMeshes=[];
+function makePile(p,i){ const g=new THREE.Group(); g.position.set(p.x,0,p.z); scene.add(g); box(0.4,0.28,0.32,lam(0x6a5a3a),0,0.14,0,g); box(0.18,0.08,0.18,lam(0x5a4a2a),0,0.32,0,g); pileMeshes[i]=g;
+  addInteract({x:p.x,y:0.3,z:p.z,r:2.2,enabled:()=>!!S.piles[i]&&Object.values(S.piles[i].items).some(n=>n>0),label:()=>'Your dropped things',act:()=>openBox('pile:'+i)}); }
+function rebuildPiles(){ for(const g of pileMeshes) if(g) scene.remove(g); pileMeshes.length=0; S.piles.forEach((p,i)=>makePile(p,i)); }
+function updatePiles(){ S.piles.forEach((p,i)=>{ if(pileMeshes[i]) pileMeshes[i].visible=Object.values(p.items).some(n=>n>0); }); }
+function dropItem(k,n=1){ const have=S.inv[k]||0; if(!have) return; n=Math.min(n,have);
+  if(k==='talisman'){ showMsg('Hang it by a door instead. Left on the ground it keeps nothing safe.',3); return; }
+  let i=S.piles.findIndex(p=>dist(p,S.pos)<2.5); if(i<0){ i=S.piles.length; S.piles.push({x:S.pos.x-Math.sin(S.yaw)*0.8,z:S.pos.z-Math.cos(S.yaw)*0.8,items:{}}); makePile(S.piles[i],i); }
+  S.piles[i].items[k]=(S.piles[i].items[k]||0)+n; S.inv[k]=have-n; if(ITEMS[k].gear && !(S.inv[k]>0)) delete S.gear[ITEMS[k].gear&&GEAR[k].slot]; updatePiles(); sfx.pick(); }
+// ---------- the inventory and container screens ----------
+const UI={cat:0, sel:0, side:0, boxId:null, selB:0};
+function invList(src,cat){ return Object.entries(src).filter(([k,n])=>n>0&&ITEMS[k]&&(cat==='all'||ITEMS[k].cat===cat)).sort((a,b)=>ITEMS[a[0]].cat.localeCompare(ITEMS[b[0]].cat)||ITEMS[a[0]].name.localeCompare(ITEMS[b[0]].name)); }
+const relicRows=()=>S.relics.map(r=>['relic:'+r,1]);
+function rowHTML([k,n],sel){ if(k.startsWith('relic:')) return `<div class="irow${sel?' sel':''}"><span>${RELIC_NAMES[k.slice(6)]}</span><span class="small">relic</span><span></span></div>`;
+  const it=ITEMS[k], eq=it.gear&&S.gear[GEAR[k].slot]===k; return `<div class="irow${sel?' sel':''}"><span>${it.name}${n>1?` <span class="small">×${n}</span>`:''}${eq?' <em>worn</em>':''}</span><span class="small">${(it.w*n).toFixed(it.w*n<1?2:1)} kg</span></div>`; }
+function openBag(){ closeUI(); S.ui='bag'; UI.sel=0; renderBag(); $('bag').hidden=false; sfx.pick(); }
+function renderBag(){ const cat=CATS[UI.cat][0]; let rows=invList(S.inv,cat); if(cat==='all'||cat==='quest') rows=rows.concat(relicRows());
+  UI.sel=clamp(UI.sel,0,Math.max(0,rows.length-1)); const sel=rows[UI.sel];
+  let h=`<div class="ihead"><h3>Inventory</h3><span class="small ${overloaded()?'low':''}">${invWeight()} / ${carryCap()} kg${overloaded()?' · too heavy to run':''}</span></div>`;
+  h+=`<div class="itabs">${CATS.map((c,i)=>`<span class="${i===UI.cat?'on':''}">${c[1]}</span>`).join('')}</div><div class="icols"><div class="ilist">`;
+  h+=rows.length?rows.map((r,i)=>rowHTML(r,i===UI.sel)).join(''):'<p class="small">Nothing here.</p>';
+  h+='</div><div class="idetail">';
+  if(sel){ const [k,n]=sel; if(k.startsWith('relic:')) h+=`<b>${RELIC_NAMES[k.slice(6)]}</b><p>It hums faintly. It belongs in one of the four hollows of the waystone.</p>`;
+    else { const it=ITEMS[k]; h+=`<b>${it.name}</b><p>${it.desc||''}</p><p class="small">${it.w} kg each${n>1?` · ${n} carried`:''}</p>`;
+      h+=`<p class="small">${it.use?`<b>E</b> ${it.gear?(S.gear[GEAR[k].slot]===k?'take off':'wear'):it.book?'read':it.cat==='food'?(k==='water'||k==='draught'||k==='coffee'||k==='whiskey'?'drink':'eat'):'use'} · `:''}${k==='talisman'?'':'<b>X</b> drop · '}</p>`; } }
+  h+=`</div></div><div class="small ifoot">A / D change tab · W / S choose · E use · X drop · I or Esc to close</div>`;
+  $('bag').innerHTML=h; UI.rows=rows; }
+function openBox(id){ closeUI(); UI.boxId=id; UI.side=0; UI.selB=0; UI.sel=0; const items=id.startsWith('pile:')?S.piles[+id.slice(5)].items:boxItems(id); UI.boxItems=items; S.ui='box'; renderBox(); $('box').hidden=false; sfx.pick(); }
+function renderBox(){ const items=UI.boxItems, L=invList(items,'all'), Rr=invList(S.inv,'all'); UI.selB=clamp(UI.selB,0,Math.max(0,L.length-1)); UI.sel=clamp(UI.sel,0,Math.max(0,Rr.length-1));
+  const name=UI.boxId.startsWith('pile:')?'Your dropped things':CONTAINERS[UI.boxId].label.replace(/^./,c=>c.toUpperCase());
+  let h=`<div class="ihead"><h3>${name}</h3><span class="small ${overloaded()?'low':''}">You carry ${invWeight()} / ${carryCap()} kg</span></div><div class="icols two"><div class="ilist${UI.side===0?' act':''}"><div class="small icap">${name}</div>`;
+  h+=L.length?L.map((r,i)=>rowHTML(r,UI.side===0&&i===UI.selB)).join(''):'<p class="small">Empty.</p>';
+  h+=`</div><div class="ilist${UI.side===1?' act':''}"><div class="small icap">You</div>`+(Rr.length?Rr.map((r,i)=>rowHTML(r,UI.side===1&&i===UI.sel)).join(''):'<p class="small">Nothing.</p>')+'</div></div>';
+  h+=`<div class="small ifoot">A / D switch side · W / S choose · E move one · X move the stack · R take everything · Esc to close</div>`;
+  $('box').innerHTML=h; UI.L=L; UI.Rr=Rr; }
+function moveItem(all){ const fromBox=UI.side===0, list=fromBox?UI.L:UI.Rr, row=list[fromBox?UI.selB:UI.sel]; if(!row) return; const [k,n]=row, m=all?n:1;
+  if(!fromBox && k==='talisman'){ showMsg('Hang it by a door instead.',2); return; }
+  if(fromBox && k==='talisman' && S.carry){ showMsg('You can only carry one stone at a time.',2); return; }
+  const src=fromBox?UI.boxItems:S.inv, dst=fromBox?S.inv:UI.boxItems; src[k]-=m; dst[k]=(dst[k]||0)+m;
+  if(!fromBox && ITEMS[k].gear && !(S.inv[k]>0)) delete S.gear[GEAR[k].slot];
+  sfx.click(); updatePiles(); renderBox(); }
+function takeAll(){ for(const [k,n] of invList(UI.boxItems,'all')){ if(k==='talisman'&&S.carry) continue; UI.boxItems[k]-=n; S.inv[k]=(S.inv[k]||0)+n; } sfx.pick(); updatePiles(); renderBox(); }
+function menuKey(e){ const c=e.code;
+  if(c==='Escape'||(S.ui==='bag'&&(c==='KeyI'||c==='Tab'))){ closeUI(); return; }
+  if(S.ui==='bag'){
+    if(c==='KeyA'||c==='ArrowLeft'){ UI.cat=(UI.cat+CATS.length-1)%CATS.length; UI.sel=0; }
+    else if(c==='KeyD'||c==='ArrowRight'){ UI.cat=(UI.cat+1)%CATS.length; UI.sel=0; }
+    else if(c==='KeyW'||c==='ArrowUp') UI.sel--; else if(c==='KeyS'||c==='ArrowDown') UI.sel++;
+    else if(c==='KeyE'||c==='Enter'){ const row=UI.rows[UI.sel]; if(row&&!row[0].startsWith('relic:')&&ITEMS[row[0]].use){ const r=ITEMS[row[0]].use(); if(r) showMsg(r,2.5); } }
+    else if(c==='KeyX'){ const row=UI.rows[UI.sel]; if(row&&!row[0].startsWith('relic:')) dropItem(row[0],e.shiftKey?row[1]:1); }
+    if(S.ui==='bag') renderBag(); return; }
+  if(c==='KeyA'||c==='ArrowLeft') UI.side=0; else if(c==='KeyD'||c==='ArrowRight') UI.side=1;
+  else if(c==='KeyW'||c==='ArrowUp'){ if(UI.side) UI.sel--; else UI.selB--; } else if(c==='KeyS'||c==='ArrowDown'){ if(UI.side) UI.sel++; else UI.selB++; }
+  else if(c==='KeyE'||c==='Enter') moveItem(false); else if(c==='KeyX') moveItem(true); else if(c==='KeyR') takeAll();
+  renderBox(); }
 
 // ---------- creatures ----------
 const creatures=[];
@@ -2434,7 +2598,7 @@ let msgT=0, subT=0;
 function showMsg(t,dur=5){ $('msg').innerHTML=t; $('msg').style.opacity=1; msgT=dur; }
 function showSub(t){ $('sub').className=''; $('sub').textContent='“'+t+'”'; $('sub').style.opacity=1; subT=4.5; }
 function openNote(title,text,key){ S.ui='note'; $('noteBody').innerHTML=`<h3>${title}</h3><div>${text}</div>`; $('note').hidden=false; if(key) S.notesRead[key]={title,text}; sfx.pick(); }
-function closeUI(){ if(talk) endTalk(); S.ui=null; $('note').hidden=true; $('journal').hidden=true; $('sheet').hidden=true; $('mapWrap').hidden=true; $('tuner').hidden=true; if(A.ctx){ A.stG.gain.value=0; A.voG.gain.value=0; } }
+function closeUI(){ if(talk) endTalk(); S.ui=null; $('note').hidden=true; $('journal').hidden=true; $('sheet').hidden=true; $('bag').hidden=true; $('box').hidden=true; $('mapWrap').hidden=true; $('tuner').hidden=true; if(A.ctx){ A.stG.gain.value=0; A.voG.gain.value=0; } }
 function grantRelic(id,text){ S.relics.push(id); sfx.musicBox();
   showMsg(text+` <br><span style="color:var(--warn)">${RELIC_NAMES[id]}. ${has('waystone')?'Take it to the waystone.':'It hums faintly, like it wants to be somewhere else.'}</span>`,8); }
 function openTuner(){ S.ui='tuner'; $('tuner').hidden=false; S.tunedT=0; renderTuner(); }
@@ -2504,7 +2668,7 @@ addEventListener('keydown',e=>{
   if(!S.started) return;
   if(['Tab','Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code)) e.preventDefault();
   keys[e.code]=true;
-  if(e.repeat && S.ui!=='tuner') return;
+  if(e.repeat && S.ui!=='tuner' && S.ui!=='bag' && S.ui!=='box') return;
   if(S.dead||S.won) return;
   if(e.code==='KeyN'){ S.musicOn=!S.musicOn; showMsg(S.musicOn?'Music on.':'Music off.',2); return; }
   if(S.sleep){ if(['KeyW','KeyA','KeyS','KeyD','KeyZ','KeyE','Space','Escape','ArrowUp','ArrowDown'].includes(e.code)) wakeUp('self'); return; }
@@ -2521,6 +2685,8 @@ addEventListener('keydown',e=>{
     if(e.code==='KeyE'||e.code==='Escape') closeUI();
     return;
   }
+  if(S.ui==='bag'||S.ui==='box'){ menuKey(e); return; }
+  if(e.code==='KeyI' && !S.ui){ openBag(); return; }
   if(e.code==='KeyE'){ if(S.ui==='note'){ closeUI(); return; } const it=currentInteract; if(it && !it.hold) it.act(); else if(it && it.hold && !isNight()) it.act(); }
   if(e.code==='Escape' && S.ui) closeUI();
   if(e.code==='KeyF'){
@@ -2653,7 +2819,7 @@ function applySave(d){
     if(o.dead){ a.dead=true; scene.remove(a.g); if(o.deathPos){ a.pos.x=o.deathPos[0]; a.pos.z=o.deathPos[1]; if(!o.thingsTaken) dropThings(a); } continue; }
     const want=desiredPlace(a); const p=placePoint(want)||PLACES[want].points[0]; placeActor(a,p.x,p.z); }
   clearCreatures(); if(isNight()) spawnNight();
-  for(let i=0;i<8;i++) plotVis(i); farmVis.cans.children.forEach((m,i)=>m.visible=i<S.farm.cansStore);
+  rebuildPiles(); for(let i=0;i<8;i++) plotVis(i); farmVis.cans.children.forEach((m,i)=>m.visible=i<S.farm.cansStore);
   hourPrev=S.hour; trunkLid.rotation.x=S.trunkOpen?-1.15:0;
 }
 // ---------- settings (kept in this browser) ----------
@@ -2752,6 +2918,7 @@ function update(dt){
   S.time+=dt;
   updateDoors(dt);
   if(S.grab){ updateGrab(dt); updateLighting(); updateFlares(dt); return; }
+  if(S.ui==='bag'||S.ui==='box'){ updateLighting(); return; } // the world waits while you look through your things
   if(S.dead){ S.deathT+=dt; camera.position.y=lerp(camera.position.y,0.35,dt*2); camera.rotation.z=lerp(camera.rotation.z,0.9,dt*1.5);
     if(S.deathT>4.5) respawn(); return; }
 
@@ -2769,7 +2936,7 @@ function update(dt){
   let ix=0,iz=0; if(!frozen){ if(keys.KeyW||keys.ArrowUp) iz+=1; if(keys.KeyS||keys.ArrowDown) iz-=1; if(keys.KeyD||keys.ArrowRight) ix+=1; if(keys.KeyA||keys.ArrowLeft) ix-=1; }
   const moving=ix||iz;
   if(S.stamina<=0.02) S.tired=true; if(S.tired&&S.stamina>0.35) S.tired=false;
-  S.sprinting=!!(moving && (keys.ShiftLeft||keys.ShiftRight) && !S.tired && iz>=0);
+  S.sprinting=!!(moving && (keys.ShiftLeft||keys.ShiftRight) && !S.tired && iz>=0 && !overloaded());
   // lack of sleep: less stamina, slower to recover, faster to drain
   const worn=clamp((S.fatigue-0.5)/0.5,0,1)+S.insomnia*0.3, stMax=(S.sore?0.8:1)*(1-clamp(worn,0,1)*0.5)*needsFactor();
   const el=skillLv('endurance'), drainK=(1-0.06*el)*(wearing('boots')?0.9:1), regenK=(1+0.08*el)*(wearing('boots')?1.25:1); if(S.sprinting) addXP('endurance',dt*0.25);
@@ -2891,7 +3058,7 @@ function frame(now){
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-if(location.hash==='#debug') window.__he={S,A,Luv,addXP,addTrust,skillLv,giveGear,QUESTS,renderSheet,respawn,plotVis,dailyTick,farmHours,collapse,plotAct,eatSomething,farmVis,ending,LEAVE,griefFor,SET,applySettings,GRASS,sun,flash,snapshot,applySave,writeSave,readSave,canSave,PICKUPS,tokens,startGrab,seizeNPC,talkPose,get talk(){return talk;},startTalk,makeCreature,KINDS,idlePose,dropFlare,flares,trunkItems,renderer,scene,camera,creatures,startSleep,wakeUp,disturb,delirium,hallucinate,killNPC,pickLate,buildings,keys,npcs,doors,B,learn,step:(n)=>{ for(let i=0;i<n && !S.dead && !S.won;i++) update(0.05); }};
+if(location.hash==='#debug') window.__he={S,A,Luv,openBag,openBox,CONTAINERS,ITEMS,boxItems,menuKey,invWeight,dropItem,addXP,addTrust,skillLv,giveGear,QUESTS,renderSheet,respawn,plotVis,dailyTick,farmHours,collapse,plotAct,eatSomething,farmVis,ending,LEAVE,griefFor,SET,applySettings,GRASS,sun,flash,snapshot,applySave,writeSave,readSave,canSave,PICKUPS,tokens,startGrab,seizeNPC,talkPose,get talk(){return talk;},startTalk,makeCreature,KINDS,idlePose,dropFlare,flares,trunkItems,renderer,scene,camera,creatures,startSleep,wakeUp,disturb,delirium,hallucinate,killNPC,pickLate,buildings,keys,npcs,doors,B,learn,step:(n)=>{ for(let i=0;i<n && !S.dead && !S.won;i++) update(0.05); }};
 })();
 </script>
 </body>

@@ -30,6 +30,7 @@ Then go to http://localhost:8000.
 | M | Map (if you can find one) |
 | J / Tab | Journal: leads, tasks, what people told you, notes |
 | C | Character sheet: condition, skills, gear, the people you know |
+| I | Inventory: use, eat, wear, read or drop what you carry |
 | T | Hold to wait for dawn while protected |
 | Z | Sleep where you stand (floor or ground) |
 | G | Strike a road flare and drop it |
@@ -74,7 +75,11 @@ Press **C** for your character sheet.
 | Scavenging | Picking things up, searching, looking in cars | Searches turn up more, sometimes two things |
 | Nerve | Being close to them and keeping your head | They notice you later, fewer hallucinations, noises wake you less |
 
-Dressers, wardrobes and cupboards can be **searched** once a day: batteries, cans, bread, water, now and then a flare.
+**Inventory.** Everything you pick up goes into one inventory (I), sorted into food and drink, supplies, tools, gear, books, things and quest items. Each item has a weight; carry more than 25 kg (35 with Nessa's satchel) and you're too heavy to run. In the inventory, W/S choose, A/D change tab, E uses the item (eat, drink, read, wear or take off, swap batteries, strike a flare) and X drops it in a sack on the ground you can come back for. The world waits while you're in a menu.
+
+**Containers.** Shelves, counters, cupboards, dressers, wardrobes, iceboxes and crates all hold things, and what's inside depends on where they are: food in kitchens and iceboxes, keepsakes in dressers, stock on the store's shelves, whiskey at the Lantern, batteries and flares in the sheriff's office, sleeping draughts at the clinic, seeds in the barn. Open one with E and move things across (E for one, X for the stack, R to take everything). What you leave stays where you left it. Four skill books are out there to find; reading one teaches you something.
+
+**Things** like a pocket watch, a harmonica or a hair ribbon are worth nothing, except to the right person: everyone in town has a favorite gift.
 
 **Trust.** Everyone starts as a stranger. Talking each day, giving them something to eat (everyone has a favorite), doing the farm chores, filling the pantry and pulling them out of a creature's grip all raise it. At *Acquaintance* they'll ask you for help; at *Close* they tell you who they were before Harrow's End (it goes on your character sheet).
 
